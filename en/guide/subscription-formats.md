@@ -75,7 +75,13 @@ Cores at or above 1.14 receive an explicit `http_clients` whose `detour` points 
 
 The compatibility floor is sing-box 1.12.0. 1.11 and earlier use the removed legacy DNS server format, which cannot coexist with the 1.12+ format.
 
-Outbounds are rendered directly from the node model, with no Clash / Mihomo intermediate structure. Share-link parameters map to official outbound fields by type, using the names in sing-box's outbound reference. VLESS `encryption` is written only when its value is not `none`: older cores report an unknown field and reject the entire document, while omitting it has the same effect as the default.
+Outbounds are rendered directly from the node model, with no Clash / Mihomo intermediate structure. Share-link parameters map to official outbound fields by type, using the field names and value sets in sing-box's [outbound reference](https://sing-box.sagernet.org/configuration/outbound/). Fields with no documented basis are never written, so the core does not reject the whole document on an unknown field. The VLESS outbound has only `uuid`, `flow`, `network`, `tls`, `packet_encoding`, `multiplex`, `transport` and dial fields — it has no Xray `encryption` extension — so the panel-generated parameter is left out of the subscription.
+
+Several fields have documented value sets; out-of-set values would fail parsing, so export keeps to those sets:
+
+- Snell `version` accepts only `4` or `6`. There is no standalone v5 client, so v5 and out-of-range versions are not exported. v4 writes `obfs_mode` (`none` / `http`) and `obfs_host`; v6 writes `mode` (`default` / `unshaped` / `unsafe-raw`). The two versions do not share fields.
+- Hysteria2 `obfs.type` accepts only `salamander` or `gecko`; an out-of-set value drops the obfs object but keeps the node.
+- TUIC `congestion_control` takes only `cubic` / `new_reno` / `bbr`, and `udp_relay_mode` only `native` / `quic`. An out-of-set congestion value is omitted; an out-of-set relay mode falls back to `native`.
 
 ### Subscription link forms
 

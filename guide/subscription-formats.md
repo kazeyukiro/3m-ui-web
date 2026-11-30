@@ -75,7 +75,13 @@ UA 命中不了任何关键字时回落到 Clash 风格。需要稳定输出请�
 
 兼容下限为 sing-box 1.12.0。1.11 及更早版本使用已被移除的旧 DNS 服务器格式，无法与 1.12 起的新格式共存。
 
-outbound 直接由节点模型渲染，不再经过 Clash / Mihomo 的中间结构；分享链接参数与官方 outbound 字段按类型对应，字段名以 sing-box 的 outbound 参考为准。VLESS 的 `encryption` 仅在取值非 `none` 时写入：旧内核遇到该字段会报未知字段并拒绝整份配置，而省略该字段与取默认值等价。
+outbound 直接由节点模型渲染，不再经过 Clash / Mihomo 的中间结构；分享链接参数与官方 outbound 字段按类型对应，字段名与取值集合以 sing-box 的 [outbound 参考](https://sing-box.sagernet.org/zh/configuration/outbound/)为准。没有官方文档依据的字段一律不写入，避免内核以未知字段拒绝整份配置。例如 VLESS 出站只有 `uuid`、`flow`、`network`、`tls`、`packet_encoding`、`multiplex`、`transport` 与拨号字段，不含 Xray 的 `encryption` 扩展，因此面板生成的该参数不会出现在订阅中。
+
+部分字段有官方闭集，越界值会导致配置解析失败，导出时按闭集收敛：
+
+- Snell 的 `version` 只接受 `4` 或 `6`；官方不提供独立的 v5 客户端，v5 及范围外版本整节点不导出。v4 写入 `obfs_mode`（`none` / `http`）与 `obfs_host`，v6 写入 `mode`（`default` / `unshaped` / `unsafe-raw`），两者字段不混用。
+- Hysteria2 的 `obfs.type` 只接受 `salamander` 或 `gecko`；闭集外的值省略混淆对象，节点仍导出。
+- TUIC 的 `congestion_control` 只取 `cubic` / `new_reno` / `bbr`，`udp_relay_mode` 只取 `native` / `quic`；越界的拥塞控制省略，越界的中继模式回落到 `native`。
 
 ### 订阅链接写法
 
