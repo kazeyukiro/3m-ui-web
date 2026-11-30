@@ -75,7 +75,7 @@ Cores at or above 1.14 receive an explicit `http_clients` whose `detour` points 
 
 The compatibility floor is sing-box 1.12.0. 1.11 and earlier use the removed legacy DNS server format, which cannot coexist with the 1.12+ format.
 
-Outbounds are rendered directly from the node model, with no Clash / Mihomo intermediate structure. Share-link parameters map to official outbound fields by type, using the field names and value sets in sing-box's [outbound reference](https://sing-box.sagernet.org/configuration/outbound/). Fields with no documented basis are never written, so the core does not reject the whole document on an unknown field. The VLESS outbound has only `uuid`, `flow`, `network`, `tls`, `packet_encoding`, `multiplex`, `transport` and dial fields — it has no Xray `encryption` extension — so the panel-generated parameter is left out of the subscription.
+Outbounds are rendered directly from the node model, without a Clash / Mihomo intermediate structure. Share-link parameters map to official outbound fields by type, using the field names and value sets in sing-box's [outbound reference](https://sing-box.sagernet.org/configuration/outbound/). Parameters absent from the field table are not written, so the core does not reject the document on an unknown field. The VLESS outbound fields are `uuid`, `flow`, `network`, `tls`, `packet_encoding`, `multiplex`, `transport` and dial fields; the Xray `encryption` extension is not among them.
 
 Several fields have documented value sets; out-of-set values would fail parsing, so export keeps to those sets:
 
@@ -142,21 +142,6 @@ Loon, Surge and QX share one assembly pipeline: node enumeration, name deduplica
 | quic / kcp and others | ❌ commented out | ❌ commented out | ❌ commented out |
 | VLESS Encryption | ❌ field ignored | ✅ `encryption=` passthrough | ❌ field ignored |
 
-Loon's XHTTP follows the [official documentation](https://nsloon.app/en/docs/Node): it is emitted as a `transport` value for VLESS, VMess and Trojan, with the fields `transport=xhttp`, `path`, `host`, `over-tls`, `alpn` and `xhttp-mode`. `xhttp-mode` accepts `auto`, `packet-up`, `stream-up` and `stream-one` (default `auto`); a value outside that set degrades the whole line. As the manual states, VLESS nodes omit `flow` under XHTTP. The share-link `mode` field maps to `xhttp-mode`. Only the basic parameters documented by Loon are exported; the remaining `xhttp-*` advanced parameters are not yet mapped and are therefore omitted.
-
-Loon's gRPC follows the dedicated section of the [official documentation](https://nsloon.app/en/docs/Node). It is emitted as a `transport` value for VLESS, VMess and Trojan, with the fields `transport=grpc`, `grpc-service-name` (from the share link's `serviceName`), `grpc-mode` (`gun` / `multi`, `gun` being the default and omitted), `grpc-mux-max-streams` (range 1–16, default 1 and omitted) and `host` (the `:authority`). VLESS nodes omit `flow` under gRPC, as in the official example. Values outside the closed sets degrade the whole line to a comment. `quic`, `kcp` and others have no node line in the reference and remain commented out.
-
-Loon's Hysteria 2 follows the Gecko section of the [official documentation](https://nsloon.app/en/docs/Node): it supports two mutually exclusive modes, `salamander-password` and `gecko-password`. When the share link's `obfs` is `salamander` or `gecko`, the matching field is written; an obfuscation value outside that set degrades the whole line. The earlier handling, which commented out Gecko based on an older revision of the document, has been withdrawn.
-
-Loon 3.5.4 added Snell and Tailscale, and the node reference also documents WireGuard and Mieru. The panel writes Snell and Mieru lines:
-
-- Snell is emitted as `Snell,server,port,"PSK",version=4|5`. With HTTP obfuscation the line also carries `obfs=http`, `obfs-host` and `obfs-uri`; when the listener enables UDP it carries `udp=true` and `block-quic=false`. A `version` outside 4 and 5, or an obfuscation mode other than `none` / `http`, degrades the whole line to a comment.
-- Mieru is emitted as `mieru,server,port,"username","password"`, with the username and password as quoted positional arguments. Loon dials the Mieru TCP listener only, so a node with `transport=udp`, as well as one missing a username or password, degrades to a comment. When the listener enables UDP the line carries `udp=true`; `traffic-pattern` is written verbatim per the official traffic-pattern section. `transport`, `multiplexing`, `handshake-mode` and `portRange` have no Loon node argument and are not written.
-
-Surge's Snell follows the [official manual](https://manual.nssurge.com/policies/snell.html) and is emitted as `snell,server,port,psk=<PSK>,version=<n>`, with `version` in 1–6. A value outside that range, or a missing `psk`, degrades the whole line. `obfs` is emitted according to the version: v1–v3 accept `http` or `tls`, v4/v5 accept `http` only, and v6 supports no obfuscation. `obfs-host` is written when obfuscation is on, and `obfs-uri` only when `obfs=http`.
-
-WireGuard and Tailscale are not exported. The panel has neither listener type and does not parse their links, so the required fields — `interface-ip`, `private-key`, `peers`, or `auth-key` and `exit-node` — have no source, and a generated node could not connect.
-
 The supported VLESS transport and security combinations in Surge are as follows ([manual](https://manual.nssurge.com/policies/vless.html)):
 
 | Transport | Security | Vision |
@@ -170,9 +155,9 @@ VLESS Encryption may be added to any of these combinations; HTTPUpgrade and mKCP
 
 For parameters with a fixed value set (`flow`, `reality-short-id`, `grpc-mode`, `xhttp-mode`, `ws-path`, VMess `encrypt-method`, the SS cipher and `obfs`, and Loon's cipher / flow / obfs), a value outside that set degrades the entire line to a comment rather than omitting the parameter and falling back to a default. A VMess node with `scy=auto`, for example, is skipped on Surge. `encryption` values are validated only by Surge (they must match the `mlkem768x25519plus.*` format); Loon and Quantumult X do not emit the field and do not degrade the line because of it. The `extra`, `pcs` and `vcn` entries in the official mapping table are not yet mapped and are therefore omitted.
 
-The following three behaviours differ from the Loon documentation examples and are retained on the basis of real-device testing: AnyTLS REALITY is reduced to the password only, Trojan REALITY always emits `over-tls=true`, and Hysteria2 still emits `server-ports` for a single port (see the note below).
+Three behaviours differ from the Loon documentation examples and are retained on the basis of real-device testing: AnyTLS REALITY is reduced to the password only, Trojan REALITY always emits `over-tls=true`, and Hysteria2 emits `server-ports` for a single port.
 
-QX node lines follow the official `sample.conf` `[server_local]` section, which documents only seven node types: shadowsocks, vmess, vless, http, socks5, trojan and anytls. Hysteria2, TUIC and Mieru have no node line in that file, so all three are commented out with a reason and no fields are written. The Hysteria2 line previously emitted here used fields from Sub-Store's `qx.js` (`salamander-password`, `port-hopping`, `download-bandwidth` and others), which are not official QX grammar, and has been withdrawn. Hysteria2 remains available on Loon and Surge, whose official manuals document the corresponding fields.
+QX node lines follow the official `sample.conf` `[server_local]` section, which documents seven node types: shadowsocks, vmess, vless, http, socks5, trojan and anytls. Hysteria2, TUIC and Mieru have no node line in that file and are commented out with a reason. Hysteria2 is available on Loon and Surge, whose manuals document the corresponding fields.
 
 > SIP003 plugins kcptun / shadow-tls / restls / jls have no equivalent in any of the three clients and are handled as commented-out entries.
 >

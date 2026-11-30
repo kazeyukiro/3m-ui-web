@@ -75,7 +75,7 @@ UA 命中不了任何关键字时回落到 Clash 风格。需要稳定输出请�
 
 兼容下限为 sing-box 1.12.0。1.11 及更早版本使用已被移除的旧 DNS 服务器格式，无法与 1.12 起的新格式共存。
 
-outbound 直接由节点模型渲染，不再经过 Clash / Mihomo 的中间结构；分享链接参数与官方 outbound 字段按类型对应，字段名与取值集合以 sing-box 的 [outbound 参考](https://sing-box.sagernet.org/zh/configuration/outbound/)为准。没有官方文档依据的字段一律不写入，避免内核以未知字段拒绝整份配置。例如 VLESS 出站只有 `uuid`、`flow`、`network`、`tls`、`packet_encoding`、`multiplex`、`transport` 与拨号字段，不含 Xray 的 `encryption` 扩展，因此面板生成的该参数不会出现在订阅中。
+outbound 由节点模型直接渲染，不经 Clash / Mihomo 中间结构。分享链接参数按类型映射到官方 outbound 字段，字段名与取值集合以 sing-box 的 [outbound 参考](https://sing-box.sagernet.org/zh/configuration/outbound/)为准。字段表中未定义的参数不写入订阅，以免内核因未知字段拒绝整份配置。VLESS 出站字段为 `uuid`、`flow`、`network`、`tls`、`packet_encoding`、`multiplex`、`transport` 及拨号字段，不含 Xray 的 `encryption` 扩展。
 
 部分字段有官方闭集，越界值会导致配置解析失败，导出时按闭集收敛：
 
@@ -142,21 +142,6 @@ Loon、Surge 与 QX 共用同一套装配流程：节点枚举、重名处理与
 | quic / kcp 等 | ❌ 注释降级 | ❌ 注释降级 | ❌ 注释降级 |
 | VLESS Encryption | ❌ 忽略该字段 | ✅ `encryption=` 透传 | ❌ 忽略该字段 |
 
-Loon 的 XHTTP 依据[官方文档](https://nsloon.app/docs/Node)，作为 VLESS、VMess、Trojan 的 `transport` 取值输出，字段为 `transport=xhttp`、`path`、`host`、`over-tls`、`alpn` 与 `xhttp-mode`。`xhttp-mode` 接受 `auto`、`packet-up`、`stream-up`、`stream-one`（默认 `auto`），超出该集合的取值整行降级；VLESS 的 XHTTP 节点按官方说明省略 `flow`。分享链接中的 `mode` 映射到 `xhttp-mode`。目前仅导出官方文档列出的基础参数，其余 `xhttp-*` 高级参数尚未映射，不输出。
-
-Loon 的 gRPC 同样依据[官方文档](https://nsloon.app/docs/Node)的独立章节，作为 VLESS、VMess、Trojan 的 `transport` 取值输出，字段为 `transport=grpc`、`grpc-service-name`（取自分享链接的 `serviceName`）、`grpc-mode`（`gun` / `multi`，默认 `gun` 不输出）、`grpc-mux-max-streams`（范围 1–16，默认 1 不输出）与 `host`（`:authority`）。VLESS 的 gRPC 节点按官方示例省略 `flow`。取值超出闭集合的整行降级为注释。`quic`、`kcp` 等在官方文档中没有对应节点行，仍注释降级。
-
-Loon 的 Hysteria2 依据[官方文档](https://nsloon.app/docs/Node)的 Gecko 混淆章节，支持 `salamander-password` 与 `gecko-password` 两种互斥方式：分享链接的 `obfs` 取 `salamander` 或 `gecko` 时，分别写出对应字段；不在该集合内的混淆方式整行降级。此前按旧版文档把 Gecko 一律注释降级的处理已撤回。
-
-Loon 3.5.4 起新增 Snell 与 Tailscale，官方节点文档另列 WireGuard 与 Mieru。面板目前可写出 Snell 与 Mieru：
-
-- Snell 按 `Snell,服务器,端口,"PSK",version=4|5` 输出，开启 HTTP 混淆时补 `obfs=http`、`obfs-host`、`obfs-uri`，监听器启用 UDP 时补 `udp=true` 与 `block-quic=false`。`version` 超出 4 / 5，或混淆方式不是 `none` / `http` 时，整行降级为注释。
-- Mieru 按 `mieru,服务器,端口,"用户名","密码"` 输出，用户名与密码为双引号包裹的位置参数。Loon 只连接 Mieru 的 TCP 监听端口，因此 `transport=udp` 的节点、以及缺少用户名或密码的节点均降级为注释。监听器启用 UDP 时补 `udp=true`；`traffic-pattern` 按官方「流量模式」章节原值输出，`transport`、`multiplexing`、`handshake-mode`、`portRange` 在 Loon 节点行中没有对应参数，不写入。
-
-Surge 的 Snell 依据[官方手册](https://manual.nssurge.com/policies/snell.html)，按 `snell,服务器,端口,psk=<PSK>,version=<n>` 输出，`version` 取 1–6，超出范围或缺少 `psk` 时整行降级。`obfs` 按版本约束输出：v1–v3 可用 `http` 或 `tls`，v4/v5 仅 `http`，v6 不支持混淆；开启时一并写出 `obfs-host`，`obfs-uri` 仅在 `obfs=http` 时输出。
-
-WireGuard 与 Tailscale 不导出。面板没有这两类监听器，订阅节点也不解析它们的链接，`interface-ip`、`private-key`、`peers` 或 `auth-key`、`exit-node` 等必需字段没有来源，生成的节点无法连接。
-
 Surge 的 VLESS 按传输方式区分，支持组合如下（[官方手册](https://manual.nssurge.com/policies/vless.html)）：
 
 | 传输 | 安全层 | Vision |
@@ -170,13 +155,13 @@ VLESS Encryption 可叠加于上述任意组合；HTTPUpgrade 与 mKCP 不受支
 
 对于取值集合固定的参数（`flow`、`reality-short-id`、`grpc-mode`、`xhttp-mode`、`ws-path`、VMess 的 `encrypt-method`、SS 的加密方式与 `obfs`，以及 Loon 的 cipher / flow / obfs），若分享链接中的取值超出该集合，则整行降级为注释，而非省略参数并采用默认值。例如，`scy=auto` 的 VMess 节点在 Surge 中将被跳过。`encryption` 的取值校验只存在于 Surge（须符合 `mlkem768x25519plus.*` 格式）；Loon 与 Quantumult X 不输出该字段，也不因它降级。官方映射表中的 `extra`、`pcs`、`vcn` 尚未实现映射，暂不输出。
 
-以下三处与 Loon 文档示例存在差异，系依据真机测试结果保留：AnyTLS 的 REALITY 参数降级为仅保留密码，Trojan REALITY 统一输出 `over-tls=true`，Hysteria2 单端口仍输出 `server-ports`（详见下文）。
+以下三处与 Loon 文档示例存在差异，依据真机测试结果保留：AnyTLS 的 REALITY 参数降级为仅保留密码，Trojan REALITY 统一输出 `over-tls=true`，Hysteria2 单端口输出 `server-ports`。
 
-QX 的节点行严格按官方 `sample.conf` 的 `[server_local]` 段生成，该文件只定义 shadowsocks、vmess、vless、http、socks5、trojan 与 anytls 七类节点行，没有 Hysteria2、TUIC 与 Mieru。因此这三类节点在 QX 订阅中一律注释降级，注释写明原因，不输出任何字段。此前依据 Sub-Store `qx.js` 生成的 Hysteria2 行（`salamander-password`、`port-hopping`、`download-bandwidth` 等）并非官方语法，已撤回。Hysteria2 仍可正常用于 Loon 与 Surge，两者的官方手册均给出对应字段。
+QX 的节点行按官方 `sample.conf` 的 `[server_local]` 段生成。该文件只定义 shadowsocks、vmess、vless、http、socks5、trojan 与 anytls 七类节点行，没有 Hysteria2、TUIC 与 Mieru，这三类节点在 QX 订阅中一律注释降级并写明原因。Hysteria2 在 Loon 与 Surge 中按各自的官方手册输出。
 
 > SS 的 SIP003 包装插件中，kcptun / shadow-tls / restls / jls 在三款客户端中均无对应表达，按注释降级处理。
 >
-> Loon 的 Hysteria2 节点**始终输出** `server-ports`（Loon 缺少该字段时不发起拨号）：存在端口跳跃时输出区间（`server-ports="443,5000:6000"`，冒号为区间分隔符），单端口时回落至主端口（`server-ports="13290"`）。Surge 的 `port-hopping` 为可选参数，无跳跃时不输出。
+> Loon 的 Hysteria2 节点始终输出 `server-ports`，缺少该字段时 Loon 不发起拨号：存在端口跳跃时输出区间（`server-ports="443,5000:6000"`，冒号为区间分隔符），单端口时回落至主端口（`server-ports="13290"`）。Surge 的 `port-hopping` 为可选参数，无跳跃时不输出。
 
 ## 分享链接（URI）
 
