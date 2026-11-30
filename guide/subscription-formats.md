@@ -32,7 +32,7 @@ title: 订阅格式与 target
 
 ## 地址族与诊断
 
-`quanx` 与 `qx-nodes` 默认将 Hysteria2、TUIC、ShadowQUIC 的拨号地址写为 IPv4 字面量。这几种协议使用 QUIC：域名同时有 A 与 AAAA 记录时，客户端可能优先选择 IPv6；服务端 IPv6 不可达时，连接会持续超时，而同一主机的 TCP 节点不受影响。SNI 仍取原域名，证书校验不变。IPv4 解析失败时保留原主机名，节点照常输出。
+Hysteria2、TUIC、ShadowQUIC 使用 QUIC：域名同时有 A 与 AAAA 记录时，客户端可能优先选择 IPv6；服务端 IPv6 不可达时连接会持续超时，同一主机的 TCP 节点不受影响。SNI 仍取原域名，证书校验不变。对这些协议，Loon 与 Surge 的订阅默认保留主机名，需要时用 `?af=4` 改写为 IPv4 字面量；IPv4 解析失败时保留原主机名。QX 不输出 Hysteria2 与 TUIC 节点行，地址族改写对它不生效。
 
 Loon、Surge、sing-box、Shadowrocket 与 URI 列表（`uri` / `v2ray`）默认保留主机名，需要时用 `?af=4` 采用同一策略。该参数对所有 `?target=` 取值生效；单监听器 access token 订阅只输出 YAML 或 Shadowrocket 列表，不读取该参数。
 
@@ -40,7 +40,7 @@ Loon、Surge、sing-box、Shadowrocket 与 URI 列表（`uri` / `v2ray`）默认
 
 | 取值 | 行为 |
 |---|---|
-| 缺省 | 按客户端默认：QX 系列固定 IPv4，其余 target 保持主机名 |
+| 缺省 | 保持主机名；`?af=4` 可按同一策略改写 QUIC 协议的拨号地址 |
 | `4` / `ipv4` / `v4` | 强制把 UDP 协议改写为 IPv4 字面量 |
 | `auto` / `0` / `host` | 不改写，输出与节点导出完全一致的主机名 |
 | `6` / `ipv6` | 不支持，返回 422 |
@@ -109,7 +109,7 @@ sing-box://import-remote?url=https%3A%2F%2Fexample.com%2Fapi%2Fv1%2Fclient%2Fsub
 
 - Loon：`[Proxy]` 段每行定义一个节点，密码与 UUID 均以双引号包裹。官方仅在取值含英文逗号时作强制要求，但格式行与全部示例均采用该写法，且 Loon 保存配置时会自动补齐，例如 `vmess-ws = VMess,127.0.0.1,20015,auto,"91066351-60f7-44b9-ad7e-c4bcc82524a6",transport=ws,alterId=0,path=/vmessws,host=cdn.example.com,over-tls=true,sni=cdn.example.com,udp=true,block-quic=false`
 - Surge：输出完整的迷你配置，包含空的 `[General]`、`[Proxy]`、仅引用真实节点的 `[Proxy Group]` 与 `[Rule]`。VMess 采用 `username=<UUID>` 形式，仅当加密方式为 `aes-128-gcm` 或 `chacha20-ietf-poly1305` 时输出 `encrypt-method`。`vmess-aead` 为独立布尔参数，须与服务端设置一致，官方未提供由加密方式推导的规则，故不予输出。VLESS（iOS 6.0.0+ / Mac 6.12.0+）采用 `vless,host,port,username=` 形式，支持 REALITY、Vision、WS、gRPC、XHTTP 与 VLESS Encryption。
-- Quantumult X：只输出 `[server_local]` 段，每行定义一个节点，例如 `vless=127.0.0.1:20024, method=none, password=91066351-60f7-44b9-ad7e-c4bcc82524a6, obfs=wss, obfs-host=cdn.example.com, obfs-uri=/nm, udp-relay=true, tag="less-name-#1 &?测"`。其余段不写，原因见上一节：QX 按段合并导入，节点来源不应覆盖用户自己的策略与规则。anytls 行按官方 `sample.conf` 示例只写 `over-tls`、`tls-host`、`tls-verification`，不写 `tls-alpn`。
+- Quantumult X：只输出 `[server_local]` 段，每行定义一个节点，例如 `vless=127.0.0.1:20024, method=none, password=91066351-60f7-44b9-ad7e-c4bcc82524a6, obfs=wss, obfs-host=cdn.example.com, obfs-uri=/nm, udp-relay=true, tag="less-name-#1 &?测"`。其余段不写，原因见上一节：QX 按段合并导入，节点来源不应覆盖用户自己的策略与规则。节点的协议名与字段取自官方 `sample.conf`：SS 写作 `shadowsocks=`，VLess 的 `method` 固定为 `none`，REALITY 写作 `reality-base64-pubkey` 与 `reality-hex-shortid`，ALPN 为十六进制。官方 anytls 示例只写 `over-tls` 与 `tls-host`，不写 `tls-alpn`。
 
 Loon、Surge 与 QX 共用同一套装配流程：节点枚举、重名处理与命名规则一致，三份配置基于同一节点集合。各客户端不支持的协议仍按各自规则注释降级，见下表。远程镜像节点统一按 `R<远程服务器 ID>-名称` 命名，与 Clash 导出保持一致；分享链接的 fragment 是上游客户端的标签，不作为本面板的节点名。
 
@@ -117,18 +117,18 @@ Loon、Surge 与 QX 共用同一套装配流程：节点枚举、重名处理与
 
 | 协议 | Loon | Surge | Quantumult X |
 |---|---|---|---|
-| Hysteria2（salamander / 端口跳跃 / 下载带宽） | ✅ `salamander-password`、`server-ports`、`download-bandwidth` | ✅ `salamander-password`、`port-hopping`、`download-bandwidth` | ✅ `password`、`salamander-password`、`port-hopping`、`port-hopping-interval`、`tls-verification`、`download-bandwidth`（见下文） |
+| Hysteria2（salamander / Gecko / 端口跳跃 / 下载带宽） | ✅ `salamander-password` / `gecko-password`、`server-ports`、`download-bandwidth` | ✅ `salamander-password` / `gecko-password`、`port-hopping`、`download-bandwidth` | ❌ 注释降级（官方 `sample.conf` 未定义该协议节点行） |
 | Shadowsocks（含 simple-obfs） | ✅ `obfs-name/obfs-host` | ✅ `ss` + `obfs/obfs-host/obfs-uri` | ✅ `shadowsocks=` + `obfs=http/tls` |
 | VMess | ✅ | ✅ `username=` + 可选 `encrypt-method` | ✅ `method` 限 `none`/`aes-128-gcm`/`chacha20-poly1305` |
 | VLESS | ✅ | ✅ `vless,host,port,username=`（iOS 6.0.0+ / Mac 6.12.0+） | ✅ `vless-flow=` |
 | VLESS REALITY | ✅ | ✅ `reality-public-key` / `reality-short-id` | ✅ `reality-base64-pubkey` / `reality-hex-shortid` |
 | VLESS Vision | ✅ | ✅ `flow=xtls-rprx-vision` / `flow=xtls-rprx-vision-udp443` | ✅ `vless-flow=` |
-| VLESS gRPC | ❌ 注释降级 | ✅ `grpc=true` / `grpc-service-name` / `grpc-mode` | ❌ 注释降级 |
+| VLESS / VMess / Trojan gRPC | ✅ `transport=grpc` / `grpc-service-name` / `grpc-mode` / `grpc-mux-max-streams` / `host` | ✅ `grpc=true` / `grpc-service-name` / `grpc-mode`（VLESS） | ❌ 注释降级 |
 | Trojan（tls/ws） | ✅ | ✅ | ✅（tls 经 `over-tls=true` + `tls-host`，ws 经 `obfs=wss`） |
 | TUIC v4 / v5 | ❌ 注释降级 | ✅ `tuic,token=` / `tuic-v5,uuid=,password=` | ❌ 注释降级（不支持 TUIC） |
 | AnyTLS | ✅ | ✅ | ✅ `over-tls=true` + `tls-host` |
-| Mieru | ✅ `username=` + `password=`（仅 TCP 传输） | ❌ 注释降级 | ✅ `username=` + `password=` |
-| Snell（v4 / v5） | ✅ `version=4/5`、`obfs=http`、`obfs-host`、`obfs-uri`、`udp` | ❌ 注释降级 | ❌ 注释降级 |
+| Mieru | ✅ `"用户名"` + `"密码"` 位置参数、`udp`、`traffic-pattern`（仅 TCP 传输） | ❌ 注释降级 | ❌ 注释降级（官方 `sample.conf` 无 Mieru 节点行） |
+| Snell | ✅ v4/v5：`version=4/5`、`obfs=http`、`obfs-host`、`obfs-uri`、`udp` | ✅ v1–v6：`psk=`、`version=`、`obfs`（v4/v5 仅 http） | ❌ 注释降级 |
 | WebSocket | ✅ | ✅ `ws-headers=Host:…` | ✅ `obfs=ws` / `obfs=wss` |
 | http 传输（vmess/vless） | ✅ `transport=http` | ❌ 注释降级 | ✅ `obfs=http`（仅明文） |
 | XHTTP | ✅ VLESS/VMess/Trojan：`transport=xhttp` / `path` / `host` / `alpn` / `xhttp-mode` | ✅ `xhttp=true` / `xhttp-path` / `xhttp-host` / `xhttp-mode`（含 `splithttp`） | ❌ 注释降级 |
@@ -138,10 +138,16 @@ Loon、Surge 与 QX 共用同一套装配流程：节点枚举、重名处理与
 
 Loon 的 XHTTP 依据[官方文档](https://nsloon.app/docs/Node)，作为 VLESS、VMess、Trojan 的 `transport` 取值输出，字段为 `transport=xhttp`、`path`、`host`、`over-tls`、`alpn` 与 `xhttp-mode`。`xhttp-mode` 接受 `auto`、`packet-up`、`stream-up`、`stream-one`（默认 `auto`），超出该集合的取值整行降级；VLESS 的 XHTTP 节点按官方说明省略 `flow`。分享链接中的 `mode` 映射到 `xhttp-mode`。目前仅导出官方文档列出的基础参数，其余 `xhttp-*` 高级参数尚未映射，不输出。
 
+Loon 的 gRPC 同样依据[官方文档](https://nsloon.app/docs/Node)的独立章节，作为 VLESS、VMess、Trojan 的 `transport` 取值输出，字段为 `transport=grpc`、`grpc-service-name`（取自分享链接的 `serviceName`）、`grpc-mode`（`gun` / `multi`，默认 `gun` 不输出）、`grpc-mux-max-streams`（范围 1–16，默认 1 不输出）与 `host`（`:authority`）。VLESS 的 gRPC 节点按官方示例省略 `flow`。取值超出闭集合的整行降级为注释。`quic`、`kcp` 等在官方文档中没有对应节点行，仍注释降级。
+
+Loon 的 Hysteria2 依据[官方文档](https://nsloon.app/docs/Node)的 Gecko 混淆章节，支持 `salamander-password` 与 `gecko-password` 两种互斥方式：分享链接的 `obfs` 取 `salamander` 或 `gecko` 时，分别写出对应字段；不在该集合内的混淆方式整行降级。此前按旧版文档把 Gecko 一律注释降级的处理已撤回。
+
 Loon 3.5.4 起新增 Snell 与 Tailscale，官方节点文档另列 WireGuard 与 Mieru。面板目前可写出 Snell 与 Mieru：
 
 - Snell 按 `Snell,服务器,端口,"PSK",version=4|5` 输出，开启 HTTP 混淆时补 `obfs=http`、`obfs-host`、`obfs-uri`，监听器启用 UDP 时补 `udp=true` 与 `block-quic=false`。`version` 超出 4 / 5，或混淆方式不是 `none` / `http` 时，整行降级为注释。
-- Mieru 按 `mieru,服务器,端口,"用户名","密码"` 输出。Loon 只连接 Mieru 的 TCP 监听端口，因此 `transport=UDP` 的节点降级为注释；`transport`、`multiplexing`、`traffic-pattern` 在 Loon 中没有对应参数，不写入。
+- Mieru 按 `mieru,服务器,端口,"用户名","密码"` 输出，用户名与密码为双引号包裹的位置参数。Loon 只连接 Mieru 的 TCP 监听端口，因此 `transport=udp` 的节点、以及缺少用户名或密码的节点均降级为注释。监听器启用 UDP 时补 `udp=true`；`traffic-pattern` 按官方「流量模式」章节原值输出，`transport`、`multiplexing`、`handshake-mode`、`portRange` 在 Loon 节点行中没有对应参数，不写入。
+
+Surge 的 Snell 依据[官方手册](https://manual.nssurge.com/policies/snell.html)，按 `snell,服务器,端口,psk=<PSK>,version=<n>` 输出，`version` 取 1–6，超出范围或缺少 `psk` 时整行降级。`obfs` 按版本约束输出：v1–v3 可用 `http` 或 `tls`，v4/v5 仅 `http`，v6 不支持混淆；开启时一并写出 `obfs-host`，`obfs-uri` 仅在 `obfs=http` 时输出。
 
 WireGuard 与 Tailscale 不导出。面板没有这两类监听器，订阅节点也不解析它们的链接，`interface-ip`、`private-key`、`peers` 或 `auth-key`、`exit-node` 等必需字段没有来源，生成的节点无法连接。
 
@@ -160,7 +166,7 @@ VLESS Encryption 可叠加于上述任意组合；HTTPUpgrade 与 mKCP 不受支
 
 以下三处与 Loon 文档示例存在差异，系依据真机测试结果保留：AnyTLS 的 REALITY 参数降级为仅保留密码，Trojan REALITY 统一输出 `over-tls=true`，Hysteria2 单端口仍输出 `server-ports`（详见下文）。
 
-QX 的 Hysteria2 节点行只写入 `tls-host` 与 `tls-verification`，后者始终输出；`insecure` 链接取 `false`。`tls-alpn`、`tls-pubkey-sha256`、`tls-cert-sha256` 等键用于 QX 的标准 TLS（`over-tls`）节点行，Hysteria2 解析器不接受。此前面板强制携带的 `alpn=h3` 曾因此导致导入失败，现不再写为 `tls-alpn`。
+QX 的节点行严格按官方 `sample.conf` 的 `[server_local]` 段生成，该文件只定义 shadowsocks、vmess、vless、http、socks5、trojan 与 anytls 七类节点行，没有 Hysteria2、TUIC 与 Mieru。因此这三类节点在 QX 订阅中一律注释降级，注释写明原因，不输出任何字段。此前依据 Sub-Store `qx.js` 生成的 Hysteria2 行（`salamander-password`、`port-hopping`、`download-bandwidth` 等）并非官方语法，已撤回。Hysteria2 仍可正常用于 Loon 与 Surge，两者的官方手册均给出对应字段。
 
 > SS 的 SIP003 包装插件中，kcptun / shadow-tls / restls / jls 在三款客户端中均无对应表达，按注释降级处理。
 >
@@ -181,7 +187,7 @@ QX 的 Hysteria2 节点行只写入 `tls-host` 与 `tls-verification`，后者�
 
 实现上有几点需要留意：
 
-- Hysteria2 链接固定带 `/` 路径，形如 `hysteria2://<密码>@<host>:<port>/?...`。`alpn` 随链接输出：listener 协商 h3，缺少该参数的客户端会握手失败。上下行带宽不在该语法内，仅出现在 Loon / Surge / QX 的原生配置（`download-bandwidth` 等）。
+- Hysteria2 链接固定带 `/` 路径，形如 `hysteria2://<密码>@<host>:<port>/?...`。`alpn` 随链接输出：listener 协商 h3，缺少该参数的客户端会握手失败。上下行带宽不在该语法内，仅出现在 Loon / Surge 的原生配置（`download-bandwidth` 等）；QX 不输出 Hysteria2 节点行。
 - AnyTLS 的官方语法只定义 `sni` 与 `insecure`。面板另外写入 `fp`，客户端用它设置 TLS ClientHello 指纹，v1.4.7 的输出即包含该参数；`alpn` 与空闲会话参数仍不写入。
 - Shadowsocks 按 SIP002 编码：`2022-` 之外的加密方式把 `method:password` 编为 URL-safe Base64（去掉 padding）；AEAD-2022 不编码，直接百分号转义。插件写在路径 `/` 之后，插件值中的 `\`、`;`、`=`、`:` 按 TOR_PT 规则转义。
 - TUIC v4 仅有 token 时，userinfo 由 token 单独构成，不会形成 `tuic://:token@`。
