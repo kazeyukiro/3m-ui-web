@@ -7,15 +7,23 @@ description: 3m-ui · 入站管理（Listeners）
 
 在面板中创建入站 Listener，协议模型与 Mihomo 官方 `listeners` 对齐（VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC 等）。
 
-## 一键创建
+## 一键创建节点
 
-只需 **协议 + 名称**（面板自动分配空闲端口并填充凭证 / REALITY–TLS 默认值），生成可用的默认字段；需要精细控制时用完整编辑表单。
+面向首次使用的用户：选择节点类型（VLESS + REALITY、Hysteria 2、AnyTLS、ShadowQUIC）后点击一次，面板完成三件事——创建入站、创建与该入站绑定的专属代理用户、生成订阅链接。端口、密码、REALITY 密钥与 TLS 证书均自动生成，结果页提供各客户端订阅与二维码。
+
+ShadowQUIC 目前只有 Mihomo / Clash Meta 能导入，结果页的客户端列表会自动只保留可用的项。
+
+对应 API：`POST /api/v1/nodes/one-click`。若生成的链接使用内网或本机地址，结果页会提示先在「设置 → 网络」填写公网地址。
+
+## 快速创建
+
+只需协议与名称时使用「快速创建」：面板分配空闲端口并填充凭证与 REALITY/TLS 默认值，不创建代理用户，适合已经按用户体系管理订阅的场景。需要精细控制时使用完整编辑表单。
 
 ## 保存如何生效
 
 创建 / 更新 / 删除先写入面板数据库并立即返回成功。Mihomo 配置应用是**后台去抖**（约 400ms），与用户凭证同步同理。UI 返回成功不代表内核已完成重载——稍等后用运行状态 / 连通性检测确认。激活失败会记日志但不会回滚面板记录，修正配置后重新加载即可。
 
-API：`POST /api/v1/nodes`、`POST /api/v1/nodes/quick`（`/listeners` 下有别名）。OpenAPI：`GET /api/v1/openapi.yaml`。
+API：`POST /api/v1/nodes`、`POST /api/v1/nodes/quick`、`POST /api/v1/nodes/one-click`（前两者在 `/listeners` 下有别名）。OpenAPI：`GET /api/v1/openapi.yaml`。
 
 ## 证书
 

@@ -19,7 +19,7 @@ Machine-readable spec: `GET /api/v1/openapi.yaml` (JWT required on most installs
 
 Creating, updating, or deleting a listener returns after the panel database write. Mihomo `ApplyConfig` runs in the background (debounced ~400ms). User create/update that changes credentials uses the same pattern. A `201`/`200` does not mean the core has finished reloading. For a synchronous reload use the node reload / core restart endpoints documented in OpenAPI.
 
-One-click listener create: `POST /api/v1/nodes/quick` with JSON `{"name":"...","protocol":"vless"}` (alias `/listeners/quick`).
+One-click complete node: `POST /api/v1/nodes/one-click` with JSON `{"protocol":"vless","name":"optional"}`; creates the inbound, a bound user and subscription links. Use `POST /api/v1/nodes/quick` (alias `/listeners/quick`) when only protocol and name are needed.
 
 ### Dashboard process usage
 

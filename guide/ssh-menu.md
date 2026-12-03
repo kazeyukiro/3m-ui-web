@@ -75,7 +75,7 @@ description: 3m-ui · SSH 管理菜单（acme.sh 证书 / 语言切换 / 命令�
 | Google (staging) | `googletest` | 测试端点 |
 | Actalis | `actalis` | 意大利 CA |
 
-选「返回」则沿用 acme.sh 当前的默认 CA（v3 起为 ZeroSSL）。
+选「返回」则沿用 acme.sh 当前的默认 CA（v3 起为 ZeroSSL）。IP 证书是例外：菜单会固定使用 Let's Encrypt。
 
 > Buypass 已于 2025-10-31 终止证书服务、ACME 端点不再可用，因此菜单已移除该选项； 仍在使用旧证书的用户请改用上表中的 CA 重新签发。
 
@@ -100,7 +100,7 @@ acme.sh 支持给 IP 地址签发证书，做法就是把 IP 直接填进「域�
 
 **限制（RFC 8738）**：IP 标识符**不能用 DNS 方式验证**，只能通过 http-01 或 tls-alpn-01。 所以可用的是 standalone / webroot / nginx / apache / TLS-ALPN；当输入是 IP 而选择了 DNS API 时，菜单会直接拒绝并提示，而不会等到填完 API 凭据后才在 CA 端失败。
 
-另外并非所有 CA 都签发 IP 证书；若某个 CA 拒绝，换一个 CA 再试即可。
+IP 证书目前只有 Let's Encrypt 签发，且必须使用 `shortlived` 配置（约 6 天有效期）。菜单会自动固定 CA 为 Let's Encrypt，并补上 `--certificate-profile shortlived --days 3`；选择其他 CA 时会在申请前提示并退出。
 
 ### 高级选项
 
@@ -111,7 +111,7 @@ acme.sh 支持给 IP 地址签发证书，做法就是把 IP 直接填进「域�
 | staging 测试环境 | `--staging` | 走 CA 测试端点，不占正式额度，适合先跑通流程 |
 | 密钥长度 | `-k` | `2048` / `3072` / `4096` / `8192` 或 `ec-256` / `ec-384` / `ec-521` |
 | DNS 传播等待 | `--dnssleep` | 额外等待秒数（acme.sh 默认已用 DoH 自动轮询） |
-| 提前续期天数 | `--days` | 默认 30 天 |
+| 提前续期天数 | `--days` | 默认 30 天；IP 证书默认 3 天 |
 | 调试级别 | `--debug 0-3` | 排错时开启 |
 | OCSP Must-Staple | `--ocsp-must-staple` | 需要服务端支持 stapling |
 | 首选证书链 | `--preferred-chain` | 如 `ISRG Root X1` |

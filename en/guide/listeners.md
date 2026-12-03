@@ -7,15 +7,21 @@ description: 3m-ui · Inbounds
 
 Create inbound listeners from the panel. The protocol model follows Mihomo's official `listeners` (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, and more).
 
-## One-click create
+## One-click node
 
-Use **Quick create** when you only need **protocol + name** — the panel allocates a free port and fills credentials / REALITY–TLS defaults, producing usable defaults. Use the full edit form for fine-grained control.
+For first-time operators: pick a node type (VLESS + REALITY, Hysteria 2, AnyTLS, ShadowQUIC) and click once. The panel creates the inbound, a dedicated proxy user bound to it, and the subscription link. Port, password, REALITY keys and TLS certificates are generated automatically, and the result dialog shows per-client subscriptions and a QR code. ShadowQUIC can only be imported by Mihomo / Clash Meta, so the client list keeps just the workable entries.
+
+API: `POST /api/v1/nodes/one-click`. If the generated link uses a private or loopback address, the dialog asks you to set a public address under Settings → Network first.
+
+## Quick create
+
+Use **Quick create** when you only need **protocol + name** — the panel allocates a free port and fills credentials / REALITY–TLS defaults. It does not create a proxy user, which suits panels that already manage subscriptions per user. Use the full edit form for fine-grained control.
 
 ## How saves work
 
 Create / update / delete write the panel database first and return success immediately. Mihomo config application is **debounced in the background** (about 400ms), same idea as user credential sync. A successful UI response does not mean the core has finished reloading — wait a moment, then confirm with runtime status / connectivity checks. Activation failures are logged and do not roll back the panel record; fix the config and reload.
 
-API: `POST /api/v1/nodes`, `POST /api/v1/nodes/quick` (aliases under `/listeners`). OpenAPI: `GET /api/v1/openapi.yaml`.
+API: `POST /api/v1/nodes`, `POST /api/v1/nodes/quick`, `POST /api/v1/nodes/one-click` (the first two also have aliases under `/listeners`). OpenAPI: `GET /api/v1/openapi.yaml`.
 
 ## Certificates
 

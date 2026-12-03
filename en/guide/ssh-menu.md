@@ -75,7 +75,7 @@ Issuing a certificate (menu 2) asks for the CA first:
 | Google (staging) | `googletest` | Test endpoint |
 | Actalis | `actalis` | Italian CA |
 
-Choosing "Back" keeps whatever CA acme.sh currently defaults to (ZeroSSL since v3).
+Choosing "Back" keeps whatever CA acme.sh currently defaults to (ZeroSSL since v3). IP certificates are the exception: the menu pins Let's Encrypt.
 
 > Buypass terminated its certificate service on 2025-10-31 and its ACME endpoint no longer works, so the option has been removed from the menu. If you still have a Buypass certificate, reissue it from one of the CAs above.
 
@@ -100,7 +100,7 @@ acme.sh can issue a certificate for an IP address — just type the address into
 
 **Restriction (RFC 8738)**: an IP identifier **cannot be validated over DNS**, only via http-01 or tls-alpn-01. So standalone / webroot / nginx / apache / TLS-ALPN are available; if you enter an IP and then pick DNS API, the menu refuses right away instead of collecting API credentials and failing at the CA.
 
-Not every CA issues IP certificates either — if one refuses, try another.
+Let's Encrypt is currently the only CA that issues IP certificates, and only under the `shortlived` profile (~6 days). The menu pins the CA to Let's Encrypt and adds `--certificate-profile shortlived --days 3` automatically; picking another CA stops before issuance with a message.
 
 ### Advanced options
 
@@ -111,7 +111,7 @@ While issuing, the menu asks for these optional extras — **press Enter to skip
 | Staging server | `--staging` | Uses the CA's test endpoint; does not count against rate limits |
 | Key length | `-k` | `2048` / `3072` / `4096` / `8192`, or `ec-256` / `ec-384` / `ec-521` |
 | DNS propagation wait | `--dnssleep` | Extra seconds to wait (acme.sh already polls via DoH by default) |
-| Renew-before days | `--days` | Default 30 |
+| Renew-before days | `--days` | Default 30; 3 for IP certificates |
 | Debug level | `--debug 0-3` | Turn on when troubleshooting |
 | OCSP Must-Staple | `--ocsp-must-staple` | Requires server-side stapling support |
 | Preferred chain | `--preferred-chain` | e.g. `ISRG Root X1` |
