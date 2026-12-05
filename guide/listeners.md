@@ -39,3 +39,14 @@ API：`POST /api/v1/nodes`、`POST /api/v1/nodes/quick`、`POST /api/v1/nodes/on
 ## 同端口 TCP/UDP
 
 允许同一端口同时配置 TCP 与 UDP 监听；配置生成阶段同样允许共存。
+
+## 协议与传输的组合限制
+
+面板的入站字段与 Mihomo 的 listener 结构一一对应。部分组合在客户端语法中存在，服务端并不提供：
+
+- XHTTP 只在 VLESS 入站中实现。VMess 与 Trojan 的入站结构没有 xhttp 字段，表单不显示该选项，直接提交会在校验阶段返回说明。
+- REALITY 只适用于 VMess、VLESS 与 Trojan。AnyTLS 入站只有 TLS 与 ShadowTLS、res-tls、JLS 等包装层字段，没有 reality-config。
+- Loon 的 ShadowTLS 只对 Shadowsocks、VMess 与 VLESS 生成节点行，其中 VMess 与 VLESS 须保持 TCP；其余协议在 Loon 订阅中按注释跳过。
+- Surge 与 Quantumult X 没有 ShadowTLS 参数；sing-box 的 Shadowsocks 出站只接受 obfs-local 与 v2ray-plugin。带 ShadowTLS 的节点不会写入这些客户端的订阅，导出结果会给出原因。
+
+以上限制来自内核与客户端本身。面板在表单中标注，并在保存阶段拒绝无法生效的字段，避免生成一份可以导入却无法连接的配置。
