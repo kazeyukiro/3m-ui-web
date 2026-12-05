@@ -179,7 +179,7 @@ QX 的节点行按官方 `sample.conf` 的 `[server_local]` 段生成。该文�
 | Shadowsocks | SIP002 | `plugin`（simple-obfs 或 ShadowTLS，SIP003） |
 | Hysteria2 | 官方客户端 `share` 输出 | `alpn`、`obfs`、`obfs-password`、`sni`、`insecure`、`pinSHA256`、`ech` |
 | AnyTLS | anytls-go 的 URI 方案文档 | `fp`、`sni`、`insecure`；启用 ShadowTLS 时另有 `shadow-tls-password`、`shadow-tls-sni`、`shadow-tls-version` |
-| VLESS / Trojan / TUIC | 客户端实现约定（Xray / v2rayN、TUIC 客户端），无规范性文档 | 传输与 TLS 参数，如 `type`、`path`、`host`、`security`、`pbk`、`sid`、`flow`、`alpn`、`congestion_control`；ShadowTLS 的 `shadow-tls-password`、`shadow-tls-sni`、`shadow-tls-version` |
+| VLESS / Trojan / TUIC | 客户端实现约定（Xray / v2rayN、TUIC 客户端），无规范性文档 | 传输与 TLS 参数，如 `type`、`path`、`host`、`security`、`pbk`、`sid`、`flow`、`alpn`、`congestion_control`；VLESS 与 Trojan 另带 `shadow-tls-password`、`shadow-tls-sni`、`shadow-tls-version` |
 | VMess | v2rayN 的 base64(JSON) 格式 | JSON 内的 `net`、`path`、`host`、`tls`、`sni` 等；ShadowTLS 的 `shadow-tls-password`、`shadow-tls-sni`、`shadow-tls-version` |
 | Snell / Sudoku / ShadowQUIC / Mieru / TrustTunnel | 上游无链接语法，沿用面板既定形态 | 面板字段；Snell 启用 ShadowTLS 时附带 `shadow-tls-password`、`shadow-tls-sni`、`shadow-tls-version` |
 

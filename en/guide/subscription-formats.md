@@ -179,7 +179,7 @@ Share links have no single specification, so each protocol is described separate
 | Shadowsocks | SIP002 | `plugin` (simple-obfs or ShadowTLS, SIP003) |
 | Hysteria2 | the official client's `share` output | `obfs`, `obfs-password`, `sni`, `insecure`, `pinSHA256`, `ech` |
 | AnyTLS | anytls-go URI scheme document | `sni`, `insecure`; plus `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` when ShadowTLS is enabled |
-| VLESS / Trojan / TUIC | client implementations (Xray / v2rayN, TUIC clients); no normative spec | transport and TLS parameters such as `type`, `path`, `host`, `security`, `pbk`, `sid`, `flow`, `alpn`, `congestion_control`; ShadowTLS uses `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` |
+| VLESS / Trojan / TUIC | client implementations (Xray / v2rayN, TUIC clients); no normative spec | transport and TLS parameters such as `type`, `path`, `host`, `security`, `pbk`, `sid`, `flow`, `alpn`, `congestion_control`; VLESS and Trojan also carry `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` |
 | VMess | v2rayN base64(JSON) form | `net`, `path`, `host`, `tls`, `sni` inside the JSON; ShadowTLS uses `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` |
 | Snell / Sudoku / ShadowQUIC / Mieru / TrustTunnel | no upstream grammar; the panel-defined form is kept | panel fields; Snell adds `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` when ShadowTLS is enabled |
 
