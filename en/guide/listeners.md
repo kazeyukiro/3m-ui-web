@@ -44,7 +44,7 @@ Inbound fields map directly onto Mihomo's listener structs. Some combinations ex
 
 - XHTTP is implemented only on the VLESS inbound. VMess and Trojan have no xhttp field in their inbound structs, so the form does not offer it and a direct submission is rejected with an explanation.
 - REALITY applies only to VMess, VLESS and Trojan. The AnyTLS inbound has TLS and wrapper fields such as ShadowTLS, res-tls and JLS, but no reality-config.
-- Loon renders ShadowTLS only for Shadowsocks, VMess and VLESS, and VMess/VLESS must stay on TCP. Other protocols are skipped as comments in the Loon subscription.
+- Loon renders ShadowTLS only for Shadowsocks, through the SIP003 plugin string. VMess, VLESS and any other protocol carrying ShadowTLS are skipped as comments (the client does not implement those fields).
 - Surge and Quantumult X have no ShadowTLS parameters, and the sing-box Shadowsocks outbound accepts only obfs-local and v2ray-plugin. Nodes with ShadowTLS are left out of those subscriptions, and the export result states why.
 
 These limits come from the cores and clients themselves. The panel marks them in the form and rejects fields that cannot take effect at save time, so it does not produce a profile that imports but cannot connect.
