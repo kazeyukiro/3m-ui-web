@@ -125,8 +125,8 @@ Loon、Surge 与 QX 共用同一套装配流程：节点枚举、重名处理与
 |---|---|---|---|
 | Hysteria2（salamander / Gecko / 端口跳跃 / 下载带宽） | ✅ `salamander-password` / `gecko-password`、`server-ports`、`download-bandwidth` | ✅ `salamander-password` / `gecko-password`、`port-hopping`、`download-bandwidth` | ❌ 注释降级（官方 `sample.conf` 未定义该协议节点行） |
 | Shadowsocks（含 simple-obfs） | ✅ `obfs-name/obfs-host`；ShadowTLS 为 `shadow-tls-password` / `shadow-tls-sni` / `shadow-tls-version` | ✅ `ss` + `obfs/obfs-host/obfs-uri` | ✅ `shadowsocks=` + `obfs=http/tls` |
-| VMess | ✅；ShadowTLS 另需 `over-tls=false` 与 `shadow-tls-*` | ✅ `username=` + 可选 `encrypt-method` | ✅ `method` 限 `none`/`aes-128-gcm`/`chacha20-poly1305` |
-| VLESS | ✅；ShadowTLS 另需 `over-tls=false` 与 `shadow-tls-*` | ✅ `vless,host,port,username=`（iOS 6.0.0+ / Mac 6.12.0+） | ✅ `vless-flow=` |
+| VMess | ✅；ShadowTLS 注释降级（客户端未实现 `shadow-tls-*`） | ✅ `username=` + 可选 `encrypt-method` | ✅ `method` 限 `none`/`aes-128-gcm`/`chacha20-poly1305` |
+| VLESS | ✅；ShadowTLS 注释降级（客户端未实现 `shadow-tls-*`） | ✅ `vless,host,port,username=`（iOS 6.0.0+ / Mac 6.12.0+） | ✅ `vless-flow=` |
 | VLESS REALITY | ✅ | ✅ `reality-public-key` / `reality-short-id` | ✅ `reality-base64-pubkey` / `reality-hex-shortid` |
 | VLESS Vision | ✅ | ✅ `flow=xtls-rprx-vision` / `flow=xtls-rprx-vision-udp443` | ✅ `vless-flow=` |
 | VLESS / VMess / Trojan gRPC | ✅ `transport=grpc` / `grpc-service-name` / `grpc-mode` / `grpc-mux-max-streams` / `host` | ✅ `grpc=true` / `grpc-service-name` / `grpc-mode`（VLESS） | ❌ 注释降级 |
@@ -160,11 +160,11 @@ VLESS Encryption 可叠加于上述任意组合；HTTPUpgrade 与 mKCP 不受支
 
 对于取值集合固定的参数（`flow`、`reality-short-id`、`grpc-mode`、`xhttp-mode`、`ws-path`、VMess 的 `encrypt-method`、SS 的加密方式与 `obfs`，以及 Loon 的 cipher / flow / obfs），若分享链接中的取值超出该集合，则整行降级为注释，而非省略参数并采用默认值。例如，`scy=auto` 的 VMess 节点在 Surge 中将被跳过。`encryption` 的取值校验只存在于 Surge（须符合 `mlkem768x25519plus.*` 格式）；Loon 与 Quantumult X 不输出该字段，也不因它降级。官方映射表中的 `extra`、`pcs`、`vcn` 尚未实现映射，暂不输出。
 
-以下两处与 Loon 文档示例存在差异，依据真机测试结果保留：Trojan REALITY 统一输出 `over-tls=true`，Hysteria2 单端口输出 `server-ports`（文档只把该字段用于端口跳跃）。AnyTLS 的 REALITY 参数按文档示例输出 `public-key` 与 `short-id`。
+以下三处与 Loon 文档示例存在差异，依据真机测试结果保留：Trojan REALITY 统一输出 `over-tls=true`，Hysteria2 单端口输出 `server-ports`（文档只把该字段用于端口跳跃），VMess 与 VLESS 的 ShadowTLS 节点不生成节点行（文档给出示例，但客户端未实现 `shadow-tls-*` 参数）。AnyTLS 的 REALITY 参数按文档示例输出 `public-key` 与 `short-id`。
 
 QX 的节点行按官方 `sample.conf` 的 `[server_local]` 段生成。该文件只定义 shadowsocks、vmess、vless、http、socks5、trojan 与 anytls 七类节点行，没有 Hysteria2、TUIC 与 Mieru，这三类节点在 QX 订阅中一律注释降级并写明原因。Hysteria2 在 Loon 与 Surge 中按各自的官方手册输出。
 
-> ShadowTLS 在 Loon 中仅适用于 Shadowsocks、VMess 与 VLESS。Shadowsocks 通过 SIP003 插件串表达（`plugin=shadow-tls;host=…;password=…;version=…`）；VMess 与 VLESS 使用 `over-tls=false` 加 `shadow-tls-password`、`shadow-tls-sni`、`shadow-tls-version`，传输必须为 TCP。Trojan、AnyTLS 与 Snell 没有对应的 Loon 字段，节点按注释降级并写明原因。Surge 与 Quantumult X 的节点行不含 ShadowTLS 参数，带该包装的节点在这两份配置中同样注释降级；sing-box 的 Shadowsocks 出站只接受 `obfs-local` 与 `v2ray-plugin`，导出时跳过。
+> ShadowTLS 在 Loon 中仅对 Shadowsocks 生效，通过 SIP003 插件串表达（`plugin=shadow-tls;host=…;password=…;version=…`），版本仅支持 2 或 3，v1 节点同样注释降级。Loon 的节点文档虽然给出了 VMess 与 VLESS 的 ShadowTLS 示例（`over-tls=false` 加 `shadow-tls-*`），但客户端并未实现这些参数：线路可以导入，握手却不会到达服务端的包装层。因此 VMess、VLESS、Trojan、AnyTLS 与 Snell 的 ShadowTLS 节点一律注释降级并写明原因。Surge 与 Quantumult X 的节点行不含 ShadowTLS 参数，带该包装的节点在这两份配置中同样注释降级；sing-box 的 Shadowsocks 出站只接受 `obfs-local` 与 `v2ray-plugin`，导出时跳过。
 >
 > SS 的其余 SIP003 插件（kcptun、restls、jls）在三款客户端中均无对应表达，按注释降级处理。
 >

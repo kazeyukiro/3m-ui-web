@@ -46,7 +46,7 @@ API：`POST /api/v1/nodes`、`POST /api/v1/nodes/quick`、`POST /api/v1/nodes/on
 
 - XHTTP 只在 VLESS 入站中实现。VMess 与 Trojan 的入站结构没有 xhttp 字段，表单不显示该选项，直接提交会在校验阶段返回说明。
 - REALITY 只适用于 VMess、VLESS 与 Trojan。AnyTLS 入站只有 TLS 与 ShadowTLS、res-tls、JLS 等包装层字段，没有 reality-config。
-- Loon 的 ShadowTLS 只对 Shadowsocks、VMess 与 VLESS 生成节点行，其中 VMess 与 VLESS 须保持 TCP；其余协议在 Loon 订阅中按注释跳过。
+- Loon 的 ShadowTLS 只对 Shadowsocks 生成节点行，通过 SIP003 插件串表达；VMess、VLESS 与其他协议即使带 ShadowTLS 也按注释跳过（客户端未实现这些字段）。
 - Surge 与 Quantumult X 没有 ShadowTLS 参数；sing-box 的 Shadowsocks 出站只接受 obfs-local 与 v2ray-plugin。带 ShadowTLS 的节点不会写入这些客户端的订阅，导出结果会给出原因。
 
 以上限制来自内核与客户端本身。面板在表单中标注，并在保存阶段拒绝无法生效的字段，避免生成一份可以导入却无法连接的配置。
