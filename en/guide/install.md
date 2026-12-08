@@ -8,7 +8,7 @@ title: Install, upgrade & recovery
 
 ## Linux one-line install
 
-Full packages support Linux **amd64** and **arm64**, require root, systemd or OpenRC, and network access to GitHub. No Go, Node, or system `libsqlite3` is required. The installer installs download/extract tools as needed.
+Full packages support Linux **amd64** and **arm64**, require root, systemd or OpenRC, and network access to GitHub. No Go, Node, or system `libsqlite3` is required. When download or extract tools are missing, the installer adds them with the host package manager (`apt`, `dnf`/`yum`, `apk`, `pacman`, `zypper`), so Debian/Ubuntu, Fedora/RHEL, Alpine, Arch, and openSUSE install directly. **Update now** in the panel uses the same upgrade path, so it works on those distributions too.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kazeyukiro/3m-ui/main/scripts/install.sh | sudo sh

@@ -8,7 +8,7 @@ title: 安装、升级与恢复
 
 ## Linux 一键安装
 
-完整安装包支持 Linux amd64、arm64，要求 root、systemd 或 OpenRC、可访问 GitHub 的网络。不需要 Go、Node 或系统 libsqlite3。安装过程自动补齐下载和解压工具。
+完整安装包支持 Linux amd64、arm64，要求 root、systemd 或 OpenRC、可访问 GitHub 的网络。不需要 Go、Node 或系统 libsqlite3。缺少下载或解压工具时，安装脚本用宿主机的包管理器补齐（`apt`、`dnf`/`yum`、`apk`、`pacman`、`zypper`），Debian/Ubuntu、Fedora/RHEL、Alpine、Arch、openSUSE 均可直接安装。面板「立即更新」与安装共用同一条升级链路，在这些发行版上同样可用。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/kazeyukiro/3m-ui/main/scripts/install.sh | sudo sh
