@@ -25,9 +25,11 @@ HTTP API 前缀为 `/api/v1`。登录返回 JWT Bearer token；受保护路由�
 
 `GET /api/v1/dashboard` 除主机指标外还包含每进程采样：
 
-- `panel` — 3m-ui 进程（`pid`、`cpu_percent`、`memory_used`（RSS 字节）、`memory_percent`）
+- `panel` — 3m-ui 进程（`pid`、`cpu_percent`、`memory_used`、`memory_percent`）
 
 - `core` — 受管 Mihomo 进程（字段相同；内核停止时为 0）
+
+`memory_used` 与系统卡片使用同一口径：容器内取 cgroup 的工作集（`memory.current` 减去 `inactive_file`），再按两个进程的 PSS（`/proc/<pid>/smaps_rollup`）比例分配。PSS 把每个共享页按映射它的进程数均分，因此两行相加不会重复计算共享库；读不到 `smaps_rollup` 时权重回退为 RSS。若 cgroup 与 PSS 均不可读，则直接报告 RSS，并按系统总内存计算百分比。
 
 CPU 为短时增量（间隔后首次采样可能接近 0）。完整规格：`GET /api/v1/openapi.yaml`。
 

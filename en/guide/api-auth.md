@@ -25,9 +25,11 @@ One-click complete node: `POST /api/v1/nodes/one-click` with JSON `{"protocol":"
 
 `GET /api/v1/dashboard` includes host metrics plus per-process samples:
 
-- `panel` — 3m-ui process (`pid`, `cpu_percent`, `memory_used` RSS bytes, `memory_percent`)
+- `panel` — 3m-ui process (`pid`, `cpu_percent`, `memory_used`, `memory_percent`)
 
 - `core` — managed Mihomo process (same fields; zeros when the core is stopped)
+
+`memory_used` follows the same basis as the system card: inside a container it is the cgroup working set (`memory.current` minus `inactive_file`), split between the two processes by PSS (`/proc/<pid>/smaps_rollup`). PSS divides each shared page by the number of processes mapping it, so the two rows do not double-count shared libraries; when `smaps_rollup` is unreadable the weight falls back to RSS. If neither cgroup nor PSS can be read, the rows report RSS and take their percentage from system total memory.
 
 CPU is a short delta (first sample after a gap may be near 0). Full OpenAPI: `GET /api/v1/openapi.yaml`.
 
