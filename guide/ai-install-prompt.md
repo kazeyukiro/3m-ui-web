@@ -4,13 +4,13 @@ title: AI 提示词安装
 
 # AI 提示词安装
 
-本页提供一段可直接交给 AI 助手的安装提示词。粘贴到 ChatGPT / Claude / Cursor 等助手，并补充所用系统版本（如 Ubuntu 22.04）、是否已有 root SSH、是否已安装过 3m-ui。
+本页提供一段可以直接交给 AI 助手的安装提示词。将提示词粘贴到 ChatGPT、Claude 或 Cursor 等助手，并补充系统版本（如 Ubuntu 22.04）、是否有 root SSH 权限、是否已经安装过 3m-ui。
 
-提示词正文同步维护于仓库的 `docs/ai-install-prompt.zh.txt` 与 `docs/ai-install-prompt.en.txt`，本页展示相同内容。README 与其它文档均指向本页，不再另行复制，以免多处副本出现差异。
+提示词正文同步维护在仓库的 `docs/ai-install-prompt.zh.txt` 和 `docs/ai-install-prompt.en.txt` 中，本页展示的内容与之相同。README 和其他文档都指向本页，不再另行复制，以免多处副本出现差异。
 
 ## 一键获取
 
-用 `curl` 取纯文本并直接写入剪贴板：
+用 `curl` 获取纯文本并直接写入剪贴板：
 
 ```bash
 # 简体中文提示词
@@ -31,7 +31,7 @@ curl.exe -fsSL https://raw.githubusercontent.com/kazeyukiro/3m-ui/main/docs/ai-i
 curl.exe -fsSL https://raw.githubusercontent.com/kazeyukiro/3m-ui/main/docs/ai-install-prompt.en.txt | Set-Clipboard
 ```
 
-只需查看时，去掉管道及 `pbcopy` / `xclip` / `wl-copy` / `Set-Clipboard` 即可。
+只需要查看时，去掉管道和 `pbcopy`、`xclip`、`wl-copy`、`Set-Clipboard` 即可。
 
 ## 提示词全文（简体中文）
 
@@ -73,13 +73,13 @@ https://3m-ui.top/guide/ai-install-prompt 与 https://github.com/kazeyukiro/3m-u
 ```
 
 ::: warning 使用提示词时的注意事项
-- 提示词要求助手先检查、汇报，等确认后才安装。若助手直接开始执行，或先 `sudo su` 再操作，即属偏离。
-- 执行前让助手打印将运行的完整命令。提示词只允许官方脚本；改写下载地址、追加参数或替换镜像源，都会绕过 `SHA256SUMS` 校验。
-- `uname -m` 的 `x86_64` 对应 amd64，`aarch64` 对应 arm64。其它架构需 `--no-mihomo`，且要自备 Mihomo 内核。
-- 面板端口默认 8080。被占用时用 `curl ... | sudo env PANEL_PORT=<端口> sh` 指定新端口（仅对新安装生效）；已安装的机器用 `sudo 3m-ui config port <端口>`。
-- 新安装会为面板分配随机路径（`web_path`），安装脚本末尾输出的 `Panel URL` 已包含该路径。以该行为准，直接访问根地址会得到 404。
-- 已安装的机器不要重复执行安装脚本，使用 `sudo 3m-ui update` 升级。
-- 面板无法打开时先核对 `Panel URL` 与端口，再跑 `sudo 3m-ui healthcheck`；仍不可用才执行 `sudo 3m-ui reset-config --panel --yes`，它会停止服务并清空监听与 SSL 设置。
+- 提示词要求助手先检查和汇报，得到确认后才开始安装。助手直接执行，或先 `sudo su` 再操作，都属于偏离。
+- 执行前应让助手打印将要运行的完整命令。提示词只允许使用官方脚本，改写下载地址、追加参数或替换镜像源都会绕过 `SHA256SUMS` 校验。
+- `uname -m` 的 `x86_64` 对应 amd64，`aarch64` 对应 arm64。其他架构需要 `--no-mihomo`，并自备 Mihomo 内核。
+- 面板端口默认为 8080。端口被占用时，用 `curl ... | sudo env PANEL_PORT=<端口> sh` 指定新端口，该变量只对新安装生效；已经安装的机器使用 `sudo 3m-ui config port <端口>`。
+- 新安装会为面板分配随机路径（`web_path`），安装脚本末尾输出的 `Panel URL` 已经包含该路径。应以该行为准，直接访问根地址会返回 404。
+- 已经安装的机器不要重复执行安装脚本，使用 `sudo 3m-ui update` 升级。
+- 面板无法打开时，先核对 `Panel URL` 和端口，再运行 `sudo 3m-ui healthcheck`；仍然不可用才执行 `sudo 3m-ui reset-config --panel --yes`，该命令会停止服务并清空监听与 SSL 设置。
 :::
 
 ## 测试 / 预发布通道（可选，非默认）
@@ -132,6 +132,6 @@ https://3m-ui.top/en/guide/ai-install-prompt and https://github.com/kazeyukiro/3
 
 ## 安全说明
 
-提示词只引导使用本仓库 `scripts/install.sh` 的官方一键脚本，下载内容按 `SHA256SUMS` 校验。需要校验发布来源时，可设置 `THREE_M_UI_VERIFY_COSIGN=1`，安装脚本会调用 `cosign` 验证签名，此功能要求系统已安装 `cosign`。
+提示词只引导使用本仓库 `scripts/install.sh` 提供的官方一键脚本，下载内容按 `SHA256SUMS` 校验。需要校验发布来源时，可以设置 `THREE_M_UI_VERIFY_COSIGN=1`，安装脚本会调用 `cosign` 验证签名，该功能要求系统已经安装 `cosign`。
 
-请勿让 AI 助手改写下载地址、追加不明参数或替换为第三方镜像源，这些做法会绕过校验。完整的安装、升级与恢复说明见[安装文档](./install)。
+不要让 AI 助手改写下载地址、追加不明参数或替换为第三方镜像源，这些做法都会绕过校验。完整的安装、升级与恢复说明见 [安装文档](./install)。

@@ -4,43 +4,43 @@ title: GitHub OAuth
 
 # GitHub OAuth
 
-3m-ui 支持用 **GitHub OAuth** 登录管理面板（可选）。密码登录与 TOTP 仍然可用。
+3m-ui 可以选择使用 **GitHub OAuth** 登录管理面板，密码登录与 TOTP 不受影响。
 
 ## 配置步骤
 
-1. 在 GitHub：**Settings → Developer settings → OAuth Apps → New OAuth App**
-2. **Authorization callback URL** 设为：
+1. 在 GitHub 中进入 Settings → Developer settings → OAuth Apps，点击 New OAuth App。
+2. 将 Authorization callback URL 设为：
 
    `https://<面板公网域名>/api/v1/auth/oauth/github/callback`
 
-   实际值由面板的 `public_url` 加固定路径拼成（未配置 `public_url` 时回退到请求 host），必须与 GitHub App 中登记的完全一致。
+   该地址由面板的 `public_url` 拼接固定路径得到，未配置 `public_url` 时回退到请求的 host，必须与 GitHub App 中登记的地址完全一致。
 
-3. 面板 **系统设置 → 安全与备份 → GitHub OAuth**：
-   - 填入 Client ID / Client Secret
-   - **允许的 GitHub 用户名**（`allowed_logins`，逗号分隔、大小写不敏感）：首次登录时用于绑定本地管理员
-   - 启用并保存
+3. 在面板的「系统设置 → 安全与备份 → GitHub OAuth」中完成配置：
+   - 填写 Client ID 与 Client Secret。
+   - 「允许的 GitHub 用户名」（`allowed_logins`，逗号分隔，大小写不敏感）用于首次登录时绑定本地管理员。
+   - 启用后保存。
 
-4. 登录页会出现「使用 GitHub 登录」。
+4. 登录页随即显示「使用 GitHub 登录」。
 
 ## 绑定规则
 
-- 已绑定过的 `github_id`：直接登录对应用户，不受允许名单限制
-- 未绑定时，GitHub 登录名必须在 `allowed_logins` 中，否则拒绝
-- 名单通过且存在同名本地用户（大小写不敏感）：绑定并登录
-- 无同名用户且系统仅有一个 `admin`：绑定到该管理员
-- 其余情况拒绝；可创建与 GitHub 登录名相同的管理员，或先手动完成绑定
+- 已绑定过的 `github_id` 直接登录对应用户，不受允许名单限制。
+- 尚未绑定时，GitHub 登录名必须出现在 `allowed_logins` 中，否则拒绝登录。
+- 通过名单校验且存在同名本地用户（大小写不敏感）时，自动绑定并登录。
+- 没有同名用户、且系统只有一个 `admin` 账号时，绑定到该管理员。
+- 其余情况一律拒绝。可以创建与 GitHub 登录名相同的管理员，或先手动完成绑定。
 
 ## API
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/v1/auth/oauth/github` | 公开：是否启用 |
+| GET | `/api/v1/auth/oauth/github` | 公开接口，返回是否启用 |
 | GET | `/api/v1/auth/oauth/github/start` | 跳转 GitHub 授权 |
-| GET | `/api/v1/auth/oauth/github/callback` | 回调；成功跳 `/login?oauth_token=...`，失败跳 `/login?oauth_error=...` |
+| GET | `/api/v1/auth/oauth/github/callback` | 回调；成功跳转 `/login?oauth_token=...`，失败跳转 `/login?oauth_error=...` |
 | GET/PUT | `/api/v1/auth/oauth/github/settings` | 管理员读写配置 |
 
 ::: warning 注意事项
-- 随时可关闭 OAuth，回退到密码登录（+ 可选 TOTP）
-- 保持面板 URL 稳定：修改 host、`public_url` 或 `web_path` 后，回调会失配，需同步更新 GitHub App 设置
-- 面板服务器需要能访问 `github.com` 与 `api.github.com`
+- OAuth 可以随时关闭，回退到密码登录（可选配合 TOTP）。
+- 保持面板 URL 稳定。修改 host、`public_url` 或 `web_path` 后回调地址会失配，需要同步更新 GitHub App 中的设置。
+- 面板服务器需要能够访问 `github.com` 和 `api.github.com`。
 :::
