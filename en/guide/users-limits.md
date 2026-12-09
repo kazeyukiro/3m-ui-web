@@ -1,5 +1,5 @@
 ---
-title: User limits: IP and subscription pull
+title: "User limits: IP and subscription pull"
 ---
 
 # User limits: IP and subscription pull
