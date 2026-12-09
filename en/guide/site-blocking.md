@@ -5,37 +5,37 @@ description: 3m-ui · Split and block sites with routing rules
 
 # Site splitting and blocking
 
-The panel accepts custom Mihomo rules to route traffic by destination and to block selected sites. Rules are written on the **Routing** page in one of two scopes, which are stored separately:
+The panel accepts custom Mihomo rules that route traffic by destination and block selected sites. Rules are written on the **Routing** page in one of two scopes, which are stored separately:
 
 | Tab | Takes effect on | Where it goes |
 |-----|-----------------|---------------|
 | Client subscription | The devices using the subscription | Into the `proxy-groups` and `rules` of the Mihomo/Clash subscription |
 | Server egress | The panel's own Mihomo process | Decides which outbound carries traffic after it enters a node |
 
-Which scope a blocking rule belongs to depends on whose traffic is being blocked. To block traffic on your own devices, write the rule in **Client subscription**. To block traffic passing through the panel's link, write it in **Server egress**.
+The correct scope for a blocking rule depends on whose traffic is to be blocked: rules for the operator's own devices belong in **Client subscription**, while rules for traffic passing through the panel's link belong in **Server egress**.
 
 ## Blocking a site
 
-Mihomo drops a matching connection when its target is `REJECT`. To block one domain, use exact or suffix matching:
+Mihomo drops a matching connection when its target is `REJECT`. A single domain is blocked with exact or suffix matching:
 
 ```text
 DOMAIN,ads.example.com,REJECT
 DOMAIN-SUFFIX,tracker.example.com,REJECT
 ```
 
-To block a category of sites in bulk, use a GEOSITE category, for example the built-in ad list:
+A whole category is blocked with a GEOSITE category, such as the built-in advertisement list:
 
 ```text
 GEOSITE,category-ads-all,REJECT
 ```
 
-Rules are evaluated from top to bottom and evaluation stops at the first match. The fallback `MATCH` rule must come after all blocking rules; placed earlier, it prevents them from matching.
+Rules are evaluated from top to bottom, and evaluation stops at the first match. The fallback `MATCH` rule must follow every blocking rule, since an earlier placement prevents those rules from ever matching.
 
-The **Client subscription** scope includes a **Sample ad domains → REJECT** template as a starting point. The **Batch import** button at the top right of the rule editor accepts multiple lines at once, and the backend reports the line number and reason for every rejected line. Rule types and parameters follow the [official mihomo documentation](https://wiki.metacubex.one/config/rules).
+The **Client subscription** scope provides a **Sample ad domains → REJECT** template as a starting point. **Batch import**, at the top right of the rule editor, accepts several lines at once and reports the line number and reason for each rejected line. Rule types and parameters follow the [official mihomo documentation](https://wiki.metacubex.one/config/rules).
 
 ## Splitting traffic between outbounds
 
-Splitting is written by pointing a domain at a policy group rather than at `REJECT`:
+Splitting is expressed by pointing a domain at a policy group instead of `REJECT`:
 
 ```text
 DOMAIN-SUFFIX,example.com,My Node
@@ -43,15 +43,15 @@ GEOSITE,netflix,Streaming Group
 MATCH,DIRECT
 ```
 
-Policy groups are maintained in the group section above the rule editor, and nodes are added under **Outbounds**. Server-side outbound nodes are also maintained there; the Routing page only selects them as rule targets. A rule target must exist — a typo is rejected when the configuration is generated.
+Policy groups are maintained in the section above the rule editor, and nodes are added under **Outbounds**. Server-side outbound nodes are maintained in the same place and are only selected as rule targets on the Routing page. Every rule target must exist; a misspelled target is rejected when the configuration is generated.
 
 ## How rules reach clients
 
-Rules written in the **Client subscription** scope enter that user's subscription once saved. The client picks them up on the next subscription refresh, with no configuration needed on the device. Policy-group members in the subscription are replaced with that subscription's nodes, and server-only fields are removed.
+Rules saved in the **Client subscription** scope enter the subscription of that user. Clients receive them at the next subscription refresh, with no configuration change on the device. Policy-group members are replaced with the nodes of that subscription, and server-only fields are removed.
 
-Rules written in the **Server egress** scope affect only the panel's Mihomo process and are never written into a client subscription. The two scopes are stored independently and are never copied into one another.
+Rules in the **Server egress** scope affect only the Mihomo process of the panel and never reach a client subscription. The two scopes are stored independently and are never copied into each other.
 
-Update the Geo data under **System settings → Proxy & Geo** before using GEOSITE or GEOIP rules.
+The Geo data is updated under **System settings → Proxy & Geo** before GEOSITE or GEOIP rules are used.
 
 ## See also
 

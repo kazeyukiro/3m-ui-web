@@ -4,35 +4,35 @@ title: User limits — IP & subscription pull
 
 # User limits — IP & subscription pull
 
-Per-user controls stored on each proxy user (Users page / API):
+The following controls are stored on each proxy user and are available on the Users page and through the API.
 
 ## IP limit (`ip_limit`)
 
-Caps the number of **concurrent online source IPs** observed from the core connection stats. The panel polls Mihomo connections about every 5 seconds and closes excess IP connections; this does not block at handshake.
+The limit caps the number of **concurrent source IPs** observed in the core connection statistics. The panel polls Mihomo connections roughly every five seconds and closes connections from excess IPs; handshakes are not blocked.
 
-- `0` or empty: unlimited  
-- Positive integer: at most that many distinct source IPs
+- `0` or empty means unlimited.
+- A positive integer sets the maximum number of distinct source IPs.
 
 ## Subscription pull limit (`sub_pull_limit`)
 
-Rate-limits how often that user's subscription token may be fetched, reducing pressure from token leaks, aggressive refresh loops, or misbehaving clients. Successful downloads are counted in a rolling 24-hour window; exceeding the limit returns `429`.
+This limit controls how often a user's subscription token may be fetched, which reduces the impact of leaked tokens, aggressive refresh loops and misbehaving clients. Successful downloads are counted over a rolling 24-hour window, and requests beyond the limit return `429`.
 
-Both the HTML subscription page and client subscription downloads are counted.
+Both the HTML subscription page and client subscription downloads count towards the limit.
 
 ## Related capabilities
 
-- Traffic quota, expiry, first-use start, periodic reset: see [Users & traffic](./users-traffic)  
-- Per-node multiplier billing: see [Per-node traffic & multiplier](./node-traffic)
+- Traffic quota, expiry, first-use start and periodic reset are described in [Users & traffic](./users-traffic).
+- Per-node multiplier billing is described in [Per-node traffic & multiplier](./node-traffic).
 
 ## Quick create
 
-Users page **Quick create** (or `POST /api/v1/users/quick`):
+The Users page offers **Quick create**, also available as `POST /api/v1/users/quick`:
 
-- Username may be empty (auto-generated)  
-- Password and UUID are generated and shown once in the response / dialog  
-- Optional **Bind all nodes**
+- The username may be left empty, in which case it is generated.
+- A password and UUID are generated and shown once, in the dialog and in the response.
+- **Bind all nodes** is optional.
 
 ## Related APIs
 
-- User CRUD: `ip_limit`, `sub_pull_limit` on create/update  
-- Subscription: public `/api/v1/client/sub/{token}` (and aliases)
+- User CRUD accepts `ip_limit` and `sub_pull_limit` on create and update.
+- Subscriptions are served publicly at `/api/v1/client/sub/{token}` and its aliases.

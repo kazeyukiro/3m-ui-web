@@ -5,7 +5,7 @@ description: 3m-ui · Outbound proxies for the panel's Mihomo process
 
 # Outbounds
 
-**Listeners** manage how users reach Mihomo. **Outbounds** manage the `proxies:` of the serving Mihomo process itself — how traffic leaves the host.
+**Listeners** determine how users reach Mihomo, while **Outbounds** define the `proxies:` section of the serving Mihomo process, and therefore how traffic leaves the host.
 
 The three scopes are independent and never overwrite each other:
 
@@ -15,71 +15,71 @@ The three scopes are independent and never overwrite each other:
 | **Server outbounds** | **Outbounds + Routing → Server egress** | **How the panel's Mihomo process reaches the internet** |
 | Client subscription | Routing → Client subscription | Only the user's subscription YAML |
 
-Outbound definitions are server-side only. Client subscription nodes stay with the subscription generator.
+Outbound definitions exist only on the server side; nodes for client subscriptions are produced by the subscription generator.
 
 ## Supported protocols
 
-Same list as inbound management plus WireGuard: Shadowsocks, Snell, VMess, VLESS, Trojan, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP, SOCKS, WireGuard.
+The supported protocols are those of inbound management plus WireGuard: Shadowsocks, Snell, VMess, VLESS, Trojan, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP, SOCKS and WireGuard.
 
-The UI writes Mihomo's own names: Shadowsocks → `ss`, SOCKS → `socks5`, both TUIC versions → `tuic` with their own credentials. WireGuard accepts a single root peer or a structured peer list below.
+The UI writes the names used by Mihomo: Shadowsocks becomes `ss`, SOCKS becomes `socks5`, and both TUIC versions become `tuic` with their own credentials. WireGuard accepts either a single root peer or a structured peer list.
 
 ## The form
 
-**Basic connection** fields come first; **optional parameters** — protocol, transport, TLS, dial, multiplexing, WireGuard — are grouped underneath using Mihomo's field names (the catalogue follows the bundled Mihomo v1.19.34 option structs).
+**Basic connection** fields come first. The optional parameters for protocol, transport, TLS, dial, multiplexing and WireGuard are grouped below, using the Mihomo field names; the catalogue follows the option structs of the bundled Mihomo v1.19.34.
 
-Optional booleans are **tri-state**: enabled, disabled, or Mihomo default. Clearing an optional field restores the core default instead of writing `false`.
+Optional booleans have three states: enabled, disabled or the Mihomo default. Clearing an optional field restores the core default rather than writing `false`.
 
 ## Save and apply
 
-1. Save the outbound on the Outbounds page — it is persisted in the panel DB;
-2. Pick an enabled outbound as the target under **Routing → Server egress** and save routing;
-3. Click **Apply** to generate, validate and reload Mihomo.
+1. The outbound is saved on the Outbounds page and persisted in the panel database.
+2. An enabled outbound is selected as the target under **Routing → Server egress**, and the routing is saved.
+3. **Apply** then generates, validates and reloads Mihomo.
 
-Saving alone does not change the running core. Only enabled outbounds reach the generated YAML; disabled ones stay editable in the database.
+Saving alone does not change the running core. Only enabled outbounds are written to the generated YAML, and disabled ones remain editable in the database.
 
 ## Rename and reference protection
 
-Renaming is atomic: server rule targets, group members, rule-provider download proxies and other outbounds' `dialer-proxy` references are updated together. Matching domains, regex payloads and client subscription configuration are preserved.
+Renaming is atomic: server rule targets, group members, rule-provider download proxies and the `dialer-proxy` references of other outbounds are updated together, while matching domains, regular expressions and client subscription configuration are left unchanged.
 
-Delete and disable are blocked while references remain. The request fails with 409 and the error lists where the references are (e.g. `dialer-proxy of chain2`) — remove them first.
+Deletion and disabling are blocked while references remain. The request then fails with 409, and the error lists where the references are, for example `dialer-proxy of chain2`; they have to be removed first.
 
 ## WARP
 
-A WARP account registered under **Settings → Proxy & Geo** appears automatically as one **enabled, read-only** `WARP` outbound. Registration keeps living in Settings; the outbound list never exposes its private key or Cloudflare token, and links back to Settings for account management.
+A WARP account registered under **Settings → Proxy & Geo** appears automatically as a single `WARP` outbound, enabled and read-only. Registration remains in Settings; the outbound list never exposes the private key or the Cloudflare token, and links back to Settings for account management.
 
-Account deletion is blocked while rules, groups, providers, dialer references, WARP domains or global WARP still use it. Apply again after deleting the account.
+The account cannot be deleted while rules, groups, providers, dialer references, WARP domains or global WARP still use it. The configuration is applied again after the account has been deleted.
 
 ## Connection test
 
-Every outbound has a **Test connection** button on desktop and mobile. It opens diagnostics with the result, request duration, endpoint, target and each test stage.
+Every outbound has a **Test connection** button on desktop and mobile, which opens diagnostics with the result, request duration, endpoint, target and each test stage.
 
-- Reuses the isolated Mihomo client and the fixed HTTP 204 targets of the inbound test;
-- Tests the **saved** settings, including required dialer proxies and groups (and Settings-managed WARP);
-- Does not require applying the configuration and never reloads the serving core;
-- Credentials and WARP keys stay on the server and are never returned in the result;
-- Results describe this server's route to the test targets — not every destination;
-- Refreshing the page or changing the outbound clears the displayed result;
+- It reuses the isolated Mihomo client and the fixed HTTP 204 targets of the inbound test.
+- The saved settings are tested, including required dialer proxies and groups, as well as WARP managed in Settings.
+- Applying the configuration is not required, and the serving core is never reloaded.
+- Credentials and WARP keys remain on the server and are never returned in the result.
+- Results describe the route from this server to the test targets, not to every destination.
+- Refreshing the page or changing the outbound clears the displayed result.
 - Disabled outbounds cannot be tested.
 
 ::: tip Wrong credentials do not silently bypass
-With a bad password the result is `unavailable` and the node sees the authentication rejected — traffic does not quietly fall through to direct. A `dialer-proxy` chain behaves the same way: a two-hop chain logs `CONNECT <second hop>` on the first hop, proving the first hop is actually used.
+With an incorrect password the result is `unavailable`, and the node rejects the authentication; traffic does not fall through to a direct connection. A `dialer-proxy` chain behaves the same way, since a two-hop chain logs `CONNECT <second hop>` at the first hop, which shows that the first hop is actually used.
 :::
 
 ::: warning Test reports `client_start_failed`
-The Mihomo binary used by the test must live under one of the panel's allowed prefixes (`/usr/local/lib/3m-ui/`, `/usr/local/bin/`, `/usr/bin/`, `/opt/`). A core installed in a temporary directory produces this error; move it into one of those paths and the test works again.
+The Mihomo binary used by the test must live under one of the allowed prefixes (`/usr/local/lib/3m-ui/`, `/usr/local/bin/`, `/usr/bin/`, `/opt/`). A core installed in a temporary directory produces this error, and the test works again once it has been moved into one of those paths.
 :::
 
 ## Storage and custom fragments
 
-Definitions live in `panel_settings[server-routing].proxies`, with `disabledOutboundNames` as panel-only metadata beside them. No table or schema migration is added. The generator writes the enabled list, including an empty one when the last outbound is removed.
+Definitions are stored in `panel_settings[server-routing].proxies`, with `disabledOutboundNames` as panel-only metadata alongside them, and no table or schema migration is added. The generator writes the enabled list, including an empty list when the last outbound has been removed.
 
-**Hand-written proxies in a custom fragment block generation.** If an enabled fragment has a non-empty `proxies:` section, generation fails and names the fragment:
+Hand-written proxies in a custom fragment prevent generation: when an enabled fragment contains a non-empty `proxies:` section, generation fails and names the fragment:
 
 ```
 custom config "hand-written" defines proxies — move these entries to 出站管理 and remove the fragment's proxies before applying
 ```
 
-Move those nodes into Outbounds and delete the fragment's `proxies:` section. Existing panel-owned server-routing definitions are unaffected.
+Those nodes have to be moved into Outbounds, and the `proxies:` section removed from the fragment. Existing server-routing definitions owned by the panel are unaffected.
 
 ## API
 
@@ -87,14 +87,14 @@ All endpoints require panel authentication and use `/api/v1`:
 
 | Method | Endpoint | Behaviour |
 | --- | --- | --- |
-| GET | `/config/server-outbounds` | List `{proxy, enabled, managed}` entries, including configured WARP |
-| POST | `/config/server-outbounds` | Create a `{proxy, enabled}` entry |
-| PUT | `/config/server-outbounds?name=existing` | Edit or rename an entry |
-| DELETE | `/config/server-outbounds?name=existing` | Delete an unreferenced entry |
-| POST | `/config/server-outbounds/enabled` | Atomically set `{names: [...], enabled: boolean}` |
-| POST | `/config/server-outbounds/connection-check?name=existing` | Test saved settings and dialer dependencies; return state, timing and diagnostic steps |
-| PATCH | `/config/server-routing` | Update routing fields while preserving outbound definitions and disabled state |
+| GET | `/config/server-outbounds` | Lists `{proxy, enabled, managed}` entries, including a configured WARP account. |
+| POST | `/config/server-outbounds` | Creates a `{proxy, enabled}` entry. |
+| PUT | `/config/server-outbounds?name=existing` | Edits or renames an entry. |
+| DELETE | `/config/server-outbounds?name=existing` | Deletes an unreferenced entry. |
+| POST | `/config/server-outbounds/enabled` | Sets `{names: [...], enabled: boolean}` in one operation. |
+| POST | `/config/server-outbounds/connection-check?name=existing` | Tests the saved settings and dialer dependencies, returning state, timing and diagnostic steps. |
+| PATCH | `/config/server-routing` | Updates routing fields while preserving outbound definitions and disabled state. |
 
-Names in query parameters must be URL encoded. Invalid definitions return 400, missing entries 404, dependency conflicts 409. The routing PATCH accepts `rules`, `proxyGroups`, `warpDomains`, `warpGlobal` and `ruleProviders`; omitted fields stay unchanged. The full-replacement routing PUT remains available.
+Names in query parameters must be URL encoded. An invalid definition returns 400, a missing entry 404 and a dependency conflict 409. The routing PATCH accepts `rules`, `proxyGroups`, `warpDomains`, `warpGlobal` and `ruleProviders`, and omitted fields remain unchanged; the full-replacement PUT is still available.
 
-> When calling from a script, send `proxy` fields **flat** (directly on the `proxy` object) without an `options` wrapper. A nested payload is accepted without error, but fields such as `dialer-proxy` land in an `options:` sub-block that Mihomo ignores — a two-hop chain silently degrades to one hop. The frontend and the OpenAPI schema both send flat fields.
+> When a script calls the API, `proxy` fields should be sent flat, directly on the `proxy` object, without an `options` wrapper. A nested payload is accepted without error, but fields such as `dialer-proxy` then land in an `options:` sub-block that Mihomo ignores, and a two-hop chain degrades to one hop without warning. The frontend and the OpenAPI schema both send flat fields.

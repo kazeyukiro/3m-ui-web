@@ -4,60 +4,60 @@ title: Panel SSL / ACME
 
 # Panel SSL / ACME
 
-Configure panel HTTPS under **Settings → Certificates / SSL**. After saving, **restart the panel** so ListenTLS takes effect. Panel HTTPS and node inbound certificates are two separate configurations; see the end of this page.
+Panel HTTPS is configured under **Settings → Certificates / SSL**. The panel has to be restarted after saving, since `ListenTLS` is read at startup. Panel HTTPS and node inbound certificates are separate configurations; the latter is described at the end of this page.
 
 ## Panel HTTPS
 
 | Mode | When to use | Notes |
 |------|-------------|-------|
-| **HTTP-01** (default) | Single domain; public port **80** reachable | Standard Let's Encrypt |
-| **DNS-01** | **Wildcard** `*.example.com`, or no port 80 | **Cloudflare** API token only (current build) |
-| **IP certificate** | Public IP in the domain field | Short-lived LE cert; HTTP-01 / TLS-ALPN-01 |
-| **Manual PEM** | Paths to fullchain / privkey | e.g. `/etc/letsencrypt/live/...` |
+| **HTTP-01** (default) | A single domain, with public port **80** reachable. | Standard Let's Encrypt validation. |
+| **DNS-01** | A **wildcard** such as `*.example.com`, or a host without port 80. | A **Cloudflare** API token only, in the current build. |
+| **IP certificate** | A public IP entered in the domain field. | A short-lived Let's Encrypt certificate, validated through HTTP-01 or TLS-ALPN-01. |
+| **Manual PEM** | Paths to an existing fullchain and privkey. | For example `/etc/letsencrypt/live/...`. |
 
 ## Auto-renewal
 
-Runs inside the panel process (about every **6 hours**). No crontab required.
+Renewal runs inside the panel process roughly every **6 hours**, so no crontab entry is needed.
 
 | Certificate | Renews when |
 |-------------|-------------|
-| Domain **HTTP-01** / **DNS-01** | Fewer than **15 days** remain until expiry |
-| **IP certificate** | Fewer than **48 hours** remain (~6-day short-lived certs) |
-| **Manual PEM** | Not auto-renewed |
+| Domain **HTTP-01** / **DNS-01** | Fewer than **15 days** remain before expiry. |
+| **IP certificate** | Fewer than **48 hours** remain, given certificates that live about six days. |
+| **Manual PEM** | The certificate is not renewed automatically. |
 
-Engine: **acmez**. HTTP-01 still needs port **80**; DNS-01 needs a valid API token.
+The ACME engine is **acmez**. HTTP-01 still requires port **80**, and DNS-01 requires a valid API token.
 
 ## Wildcard `*.example.com`
 
-1. Set domain to `*.example.com` (or a normal domain and choose DNS-01)
-2. Set ACME challenge to **DNS-01**
-3. DNS provider: **Cloudflare**, with an API token that has **Zone → DNS → Edit**
-4. Optional zone name `example.com` if auto-detection fails
-5. Save and restart the panel; the cert includes `*.example.com` and apex `example.com`
+1. Set the domain to `*.example.com`, or keep a normal domain and select DNS-01.
+2. Select **DNS-01** as the ACME challenge.
+3. Choose **Cloudflare** as the DNS provider, with an API token that carries **Zone → DNS → Edit**.
+4. A zone name of `example.com` can be supplied when automatic detection fails.
+5. After saving and restarting the panel, the certificate covers both `*.example.com` and the apex `example.com`.
 
-Leaving the token empty on save keeps the previously stored token; the API never echoes the token.
+Saving with an empty token keeps the stored one, and the API never returns the token.
 
 ## HTTP-01 and DNS-01
 
-**HTTP-01**: the domain must point at this host and public port **80** must be reachable for the challenge.
+With **HTTP-01**, the domain must resolve to this host and public port **80** must be reachable for the challenge.
 
-**DNS-01**: use when port 80 is unavailable or a **wildcard** certificate is needed. Only **Cloudflare** is supported in the current panel build.
+**DNS-01** applies when port 80 is unavailable or a wildcard certificate is required; only **Cloudflare** is supported in the current panel build.
 
 ## Certificate chain completion
 
-Browsers and iOS fetch missing intermediates from the leaf's **AIA** extension, so a panel that serves only the leaf looks fine in a browser. **Node.js (Mihomo Party), Go and Dart (FlClash)** do not, and fail with `unable to verify the first certificate` / `x509: certificate signed by unknown authority` when downloading a subscription. Let's Encrypt's short-lived IP certificates use the Gen Y hierarchy (leaf + YE1/YR1 + cross-signed roots); missing any link breaks verification.
+Browsers and iOS fetch a missing intermediate certificate from the **AIA** extension of the leaf, so a panel that serves only the leaf appears correct in a browser. **Node.js (Mihomo Party), Go and Dart (FlClash)** do not, and fail with `unable to verify the first certificate` or `x509: certificate signed by unknown authority` while downloading a subscription. The short-lived IP certificates from Let's Encrypt use the Gen Y hierarchy, with a leaf, YE1/YR1 and cross-signed roots, and a missing link in that chain breaks verification.
 
-The panel completes the chain when loading a certificate, so clients do not have to fall back to `skip-cert-verify`:
+The chain is completed when a certificate is loaded, so clients do not have to fall back to `skip-cert-verify`:
 
 | Order | Source | Requirement |
 |-------|--------|-------------|
-| ① | `fullchain.cer` / `.pem` / `.crt` / `fullchain` in the certificate directory or under `~/.acme.sh/*/` | The first certificate must be the exact same leaf |
-| ② | `ca.cer` / `ca.pem` / `ca.crt` / `chain.pem` / `chain.cer` / `chain.crt` in the same directory | Take the segment that links to the leaf |
-| ③ | Issuer URL from the leaf's AIA extension | http/https only; the download must pass a signature check |
+| ① | `fullchain.cer` / `.pem` / `.crt` / `fullchain` in the certificate directory or under `~/.acme.sh/*/` | The first certificate has to be the same leaf. |
+| ② | `ca.cer` / `ca.pem` / `ca.crt` / `chain.pem` / `chain.cer` / `chain.crt` in the same directory | The segment that links to the leaf is used. |
+| ③ | Issuer URL from the AIA extension of the leaf | Only http and https are accepted, and the downloaded issuer must pass a signature check. |
 
-Every level verifies signatures link by link, so a wrong `ca.cer` is never spliced in. A chain that is already complete (multiple certificates) is used as-is; a **self-signed** certificate has no issuer to append and is also used as-is; if all three levels fail, the original PEM is kept and marked `incomplete` rather than preventing the panel from starting. Results are cached briefly so subscription and status requests do not repeatedly re-read the disk or re-download an AIA issuer.
+Each level is verified link by link, so an incorrect `ca.cer` cannot be spliced in. A chain that is already complete is used unchanged, and a **self-signed** certificate, which has no issuer to append, is used unchanged as well. When all three levels fail, the original PEM is kept and marked `incomplete` instead of preventing the panel from starting. Results are cached briefly, so subscription and status requests do not repeatedly read the disk or fetch an AIA issuer.
 
-Completion applies in three places: the panel HTTPS TLS config, ACME issuers loading a certificate from disk, and certificates batch-applied to Listeners.
+Completion applies in three places: the TLS configuration of panel HTTPS, ACME issuers that load a certificate from disk, and certificates applied to listeners in a batch.
 
 ### Inspecting chain state
 
@@ -65,17 +65,17 @@ Completion applies in three places: the panel HTTPS TLS config, ACME issuers loa
 
 | Field | Meaning |
 |-------|---------|
-| `checked` | Whether the chain was inspected |
-| `complete` / `incomplete` | Chain is complete / still missing an intermediate |
-| `self_signed` | Self-signed certificate (no completion needed) |
-| `certificates` | Number of certificates actually loaded |
-| `source` | Completion source, also returned separately as `chain_source` |
+| `checked` | Whether the chain was inspected. |
+| `complete` / `incomplete` | The chain is complete, or still missing an intermediate. |
+| `self_signed` | A self-signed certificate, which needs no completion. |
+| `certificates` | The number of certificates actually loaded. |
+| `source` | The completion source, also returned separately as `chain_source`. |
 
-The state reflects the chain **this process actually loaded**, not a static re-read of the file — a leaf-only file on disk can still be completed in memory. The API returns machine-readable fields only; the frontend UI does not display them yet, so they are intended for troubleshooting and automation.
+The state describes the chain that the running process actually loaded rather than a fresh read of the file, so a leaf-only file on disk can still be complete in memory. The API returns machine-readable fields only, and the UI does not display them yet; they are intended for troubleshooting and automation.
 
 ### Relationship to `skip-cert-verify`
 
-Once a formal (non-self-signed) certificate has a complete chain, subscriptions and share links do not need `skip-cert-verify`. It is still set for: self-signed certificates, no certificate with an IP endpoint, Reality camouflage certificates, and an explicit user override (which always takes precedence).
+Once a formal certificate with a complete chain is in use, subscriptions and share links do not need `skip-cert-verify`. It is still set for self-signed certificates, for an IP endpoint without a certificate, for Reality camouflage certificates and for an explicit user override, which always takes precedence.
 
 ## Rescue after a bad SSL config
 
@@ -84,13 +84,13 @@ Once a formal (non-self-signed) certificate has a complete chain, subscriptions 
 systemctl restart 3m-ui
 ```
 
-Or use the equivalent option in the SSH `3m-ui` menu. The panel comes back on plain HTTP so you can fix settings in the UI.
+The equivalent entry in the SSH `3m-ui` menu can also be used. The panel returns on plain HTTP, and settings are then corrected in the UI.
 
 ## Node certificates
 
-Self-signed, uploaded path/PEM, or batch-apply to multiple Listeners; panel manual cert paths can also be reused (`from_panel_ssl`). See [Batch apply node certificates](./batch-certificate) — batch apply completes the chain too.
+Node certificates may be self-signed, uploaded as a path or PEM, or applied to several listeners in a batch. Paths from the panel certificate can also be reused through `from_panel_ssl`. Batch application completes the chain as well; see [Batch apply node certificates](./batch-certificate).
 
 ## Operations
 
-- Store cert material under the panel data directory and include it in backups.
-- Changing the domain or `web_path` may require re-issue and reverse-proxy updates.
+- Certificate material should be stored under the panel data directory so that it is included in backups.
+- A change to the domain or `web_path` may require the certificate to be reissued and the reverse proxy to be updated.

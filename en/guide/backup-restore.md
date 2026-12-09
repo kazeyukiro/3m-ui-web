@@ -7,33 +7,33 @@ description: 3m-ui · Backup & restore
 
 ## Panel backup & restore
 
-Settings → Security & backup → **Download backup** exports a `.zip` (SQLite DB + Mihomo config snapshot + meta). Use **Restore backup** to upload a zip or a raw `.db`.
+**Settings → Security & backup → Download backup** exports a zip archive containing the SQLite database, a Mihomo configuration snapshot and metadata. **Restore backup** accepts such an archive or a raw `.db` file.
 
-On a successful upload the panel exits (`os.Exit(0)`), and systemd's `Restart=always` brings it back with the new database. The web page polls `/api/v1/health` and reloads once it is healthy. No SSH restart needed.
+After a successful upload the panel exits with `os.Exit(0)`, and `Restart=always` in the systemd unit starts it again with the new database. The page polls `/api/v1/health` and reloads once the panel reports healthy, so no restart over SSH is required.
 
-The handler validates the SQLite magic header (`"SQLite format 3\0"`) before replacing the DB file, so corrupt or non-DB uploads are rejected with HTTP **400** (not 500). Stale `-journal` / `-wal` / `-shm` sidecars are removed automatically to prevent rollback.
+Before the database file is replaced, its SQLite magic header (`"SQLite format 3\0"`) is validated, so corrupt or unrelated uploads are rejected with HTTP **400** rather than 500. Stale `-journal`, `-wal` and `-shm` sidecars are removed so that an older state cannot be restored inadvertently.
 
 ::: danger Backup and restore
-- Backups can contain keys, Bot Tokens and 2FA secrets — treat them as confidential files
-- The panel restarts itself after a restore; wait before logging in again
-- Online backups use SQLite `VACUUM INTO` to produce a self-contained, consistent snapshot with no write freeze; for a full-machine restore, still take a CLI snapshot first
+- A backup can contain keys, bot tokens and 2FA secrets, and should be treated as a confidential file.
+- The panel restarts itself after a restore, so logging in again should wait until it has come back.
+- Online backups use SQLite `VACUUM INTO`, which produces a self-contained and consistent snapshot without freezing writes; a full-machine restore should nevertheless begin with a CLI snapshot.
 :::
 
 ## On-disk install snapshots
 
-`3m-ui update` / the install scripts write tarballs under:
+`3m-ui update` and the install scripts write tarballs to:
 
 ```
 /var/lib/3m-ui/backups/
 
 ```
 
-These can grow large (several GB). In the panel, **Settings → Security & backup** lists them with a total size. You can:
+The directory can grow to several gigabytes. **Settings → Security & backup** lists the snapshots with their total size, where each can be handled as follows:
 
-- Delete one snapshot
-- Cleanup: keep the newest *N* and/or delete entries older than *D* days
+- a single snapshot can be deleted;
+- a cleanup run can keep the newest *N* entries, delete entries older than *D* days, or both.
 
-**Cleanup semantics:** when both `keep` and `older_than_days` are set, the newest `keep` entries are always preserved even if they are older than the age threshold; age-based deletion only applies to entries beyond the keep window. This prevents accidentally losing all backups when they are all older than the threshold.
+When both `keep` and `older_than_days` are set, the newest `keep` entries are preserved even if they exceed the age threshold, and age-based deletion applies only to entries outside that window. A set of backups that all exceed the threshold therefore cannot be removed in full.
 
 ### API
 
@@ -43,7 +43,7 @@ curl -H "Authorization: Bearer <token>" \
   https://panel.example.com/api/v1/system/backups
 
 # Cleanup: keep last 3, also drop anything older than 7 days
-# (AND semantics — newest 3 always survive even if older than 7 days)
+# (both rules apply; the newest 3 survive even when older than 7 days)
 curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
   -d '{"keep":3,"older_than_days":7}' \
   https://panel.example.com/api/v1/system/backups/cleanup
@@ -57,7 +57,7 @@ curl -X POST -H "Authorization: Bearer <token>" \
   https://panel.example.com/api/v1/system/restart
 ```
 
-Also back up `/etc/3m-ui`, `listener-certs/`, and `mihomo/` for a full machine restore.
+A full machine restore additionally requires `/etc/3m-ui`, `listener-certs/` and `mihomo/`.
 
 ## CLI
 

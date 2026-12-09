@@ -5,7 +5,7 @@ description: 3m-ui · System settings
 
 # System settings
 
-Panel **System settings** groups operational options (mostly stored in the database; you usually need not edit `config.yaml`).
+Panel **System settings** groups the operational options, most of which are stored in the database; `config.yaml` usually does not need to be edited.
 
 ## Setting groups
 
@@ -21,61 +21,43 @@ Common groups:
 - System ops (panel restart, panel updates, tunnel health watchdog)
 - About
 
-Saving SSL or listener-related options usually requires a **panel process restart** before they fully take effect.
+SSL and listener-related options usually take full effect only after the panel process has been restarted.
 
 ## Cloudflare WARP
 
-One-click registration builds a Mihomo outbound YAML fragment. Choose **WireGuard** or **MASQUE** before registering. YAML is copied when possible and shown in a themed dialog. MASQUE requires a Mihomo build that supports `type: masque`.
+One-click registration builds a Mihomo outbound YAML fragment, after **WireGuard** or **MASQUE** has been selected. The YAML is copied to the clipboard where the browser allows it and is shown in a themed dialog. MASQUE requires a Mihomo build that supports `type: masque`.
 
-API: `POST /api/v1/system/templates/warp/register?mode=wireguard|masque|both`. This is not injected into Routing templates; paste YAML into the client or a manual outbound. See also [Cloudflare WARP](./warp).
+The API is `POST /api/v1/system/templates/warp/register?mode=wireguard|masque|both`. The result is not injected into routing templates; the YAML is pasted into a client or a manual outbound. See also [Cloudflare WARP](./warp).
 
 ## System ops (restart & update)
 
-The **System ops** section (Settings → System ops) provides one-click panel management from the web UI — no SSH required. It also includes the [tunnel health watchdog](./tunnel-health), which restarts the core when the tunnel becomes unavailable.
+The **System ops** section, under Settings → System ops, provides panel management from the web UI without SSH access. It also contains the [tunnel health watchdog](./tunnel-health), which restarts the core when the tunnel becomes unavailable.
 
 ### Restart panel
 
-Click **Restart now** to gracefully restart the 3m-ui panel process. The panel calls `os.Exit(0)` and systemd's `Restart=always` brings it back automatically. The web page polls `/api/v1/health` and auto-reloads when the panel is back (typically 2–3 seconds).
+**Restart now** restarts the 3m-ui panel process gracefully. The panel calls `os.Exit(0)`, and `Restart=always` in the systemd unit starts it again. The page polls `/api/v1/health` and reloads once the panel is back, typically after two or three seconds.
 
-Use this after config changes that require a restart, or if the panel is behaving unexpectedly.
+This is used after a configuration change that requires a restart, or when the panel behaves unexpectedly.
 
 API: `POST /api/v1/system/restart`
 
 ### Panel update
 
-The panel automatically checks for the latest 3m-ui release on GitHub when you open the System ops page. It queries **both** the stable channel (`/releases/latest`) and the pre-release channel (`/releases/tags/pre`) simultaneously.
+The latest 3m-ui release is checked automatically when the System ops page is opened. Both the stable channel (`/releases/latest`) and the pre-release channel (`/releases/tags/pre`) are queried at the same time.
 
-It shows:
+The page shows:
 
-- **Current version** — your installed version + channel badge (cyan "Stable" or purple "Pre-release")
-- **Channel** — a Segmented control to switch between **Stable** and **Pre-release** channels. Each option shows the latest version tag for that channel inline
-- **Latest version** — the latest version in the target (selected) channel
-- **Update available** badge (green) or **Up to date** badge (gray)
-- Collapsible release notes from the GitHub release body for the target channel
+- **Current version**: the installed version with a channel badge, cyan for Stable and purple for Pre-release.
+- **Channel**: a segmented control that switches between Stable and Pre-release, with the latest tag of each channel shown in the option.
+- **Latest version**: the latest version in the selected channel.
+- An **Update available** badge in green, or an **Up to date** badge in grey.
+- Collapsible release notes taken from the GitHub release body of the selected channel.
 
-Click **Check for updates** to re-check. Click **Update now** (only enabled when an update is available) to trigger `update.sh` in the background with the selected channel — the panel downloads the release for that channel, replaces itself, and restarts automatically. The web page polls health with a 120-second timeout (updates typically take 30–60 seconds).
+**Check for updates** repeats the check. **Update now**, enabled only when an update is available, runs `update.sh` in the background for the selected channel: the panel downloads that release, replaces itself and restarts. The page polls the health endpoint with a timeout of 120 seconds, while an update usually takes 30 to 60 seconds.
 
-**Switching channels:** If you're on Stable, selecting "Pre-release" and clicking "Update now" will download the latest pre-release build and switch your panel to the pre channel. If you're on Pre-release, selecting "Stable" will switch back to the latest stable release. The channel is persisted in `/usr/local/lib/3m-ui/CHANNEL` by `update.sh`.
+**Switching channels:** on Stable, selecting Pre-release and choosing **Update now** downloads the latest pre-release build and moves the panel to the pre channel; on Pre-release, selecting Stable returns to the latest stable release. `update.sh` records the channel in `/usr/local/lib/3m-ui/CHANNEL`.
 
-API:
-
-```bash
-# Check for updates (returns both stable + pre info)
-curl -H "Authorization: Bearer <token>" \
-  https://panel.example.com/api/v1/system/update-info
-
-# Update to latest stable
-curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
-  -d '{"channel":"stable"}' \
-  https://panel.example.com/api/v1/system/update
-
-# Switch to pre-release channel
-curl -X POST -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
-  -d '{"channel":"pre"}' \
-  https://panel.example.com/api/v1/system/update
-```
-
-If GitHub is unreachable (firewall, GFW), the panel shows a fallback hint: *"Cannot check for updates (GitHub API unreachable). Update via SSH: 3m-ui update"*.
+When GitHub is unreachable, for example because of a firewall, the panel shows a fallback hint: *"Cannot check for updates (GitHub API unreachable). Update via SSH: 3m-ui update"*.
 
 Pre-release URL: [https://github.com/kazeyukiro/3m-ui/releases/tag/pre](https://github.com/kazeyukiro/3m-ui/releases/tag/pre)
 
@@ -84,4 +66,4 @@ Pre-release URL: [https://github.com/kazeyukiro/3m-ui/releases/tag/pre](https://
 - Core: `GET /api/v1/mihomo/logs`
 - Panel: `GET /api/v1/system/panel-logs`
 
-The UI **Logs** page exposes each stream on its own tab. OpenAPI: panel `GET /api/v1/openapi.yaml` (auth required); source file `backend/internal/docs/openapi.yaml` in the main repo.
+The **Logs** page shows each stream on a separate tab. The OpenAPI document is served at `GET /api/v1/openapi.yaml`, which requires authentication, and its source is `backend/internal/docs/openapi.yaml` in the main repository.

@@ -12,17 +12,17 @@ journalctl -u 3m-ui -n 100 --no-pager
 
 ## Common symptoms
 
-- Confirm the panel port is listening and not blocked by a firewall
-- After a password change, use the new password; session tokens rotate with `session_version` and may require a new login
-- Mihomo configuration validation errors appear when applying listeners — fix the fields and re-apply
-- If create/delete shows a network error but the list already changed: the panel wrote the DB first and applies Mihomo in the background. Refresh the list and wait 1–2 seconds; this is expected, not a failed save
-- Disk full / large `/var/lib/3m-ui/backups`: install snapshots accumulate. Use **Settings → Security & backup** (or API `POST /system/backups/cleanup`). See [Backup & restore](./backup-restore)
-- An update rolls back: before stopping the running core, the updater validates the candidate executable, its version and the current configuration; a failed switch restores the prior binary and running state. The failed stage and error are available from `GET /api/v1/mihomo/update`
-- SSL failures: check 80/443, DNS resolution, and whether the IP / domain mode was mixed up
+- The panel port should be listening and not blocked by a firewall.
+- After a password change the new password is required; session tokens rotate with `session_version` and may force another login.
+- Mihomo configuration validation errors surface when listeners are applied. The offending fields have to be corrected and the configuration applied again.
+- A network error during a create or delete, with the list already updated, is expected: the panel writes to the database first and applies Mihomo in the background. Refreshing the list after a second or two shows the final state, and the save has not failed.
+- A full disk usually comes from install snapshots accumulating in `/var/lib/3m-ui/backups`. They are pruned from **Settings → Security & backup**, or through `POST /system/backups/cleanup`; see [Backup & restore](./backup-restore).
+- An update that rolled back is reported by `GET /api/v1/mihomo/update`, which names the failed stage and the error. Before the running core is stopped, the updater validates the candidate executable, its version and the current configuration; a failed switch restores the previous binary and running state.
+- SSL failures generally reduce to ports 80 and 443, DNS resolution, or a mismatch between IP mode and domain mode.
 
 ## Web UI unreachable — SSH rescue
 
-If you locked yourself out of the web UI (panel bound to `127.0.0.1`, wrong port, broken SSL config), SSH into the server and run `3m-ui reset-config` to roll back to safe defaults. The panel restarts in plain HTTP mode so you can re-apply settings from the browser.
+When access to the web UI has been lost, for example because the panel is bound to `127.0.0.1`, the port is wrong or the SSL configuration is broken, `3m-ui reset-config` over SSH restores safe defaults. The panel restarts in plain HTTP mode, after which settings can be re-applied from the browser.
 
 ### Quick rescue (most common)
 
@@ -31,17 +31,17 @@ sudo 3m-ui reset-config --panel --yes
 # stop → clear server.listen + disable SSL → restart in HTTP mode
 ```
 
-Then open `http://<server-ip>:<port>/` (HTTP, not HTTPS) and re-apply your SSL, `public_url` and access_profile settings from the UI. **A broken SSL setup does not require reinstalling the system.**
+The panel is then reachable at `http://<server-ip>:<port>/`, over HTTP rather than HTTPS, and the SSL, `public_url` and access profile settings can be re-applied from the UI. A broken SSL setup does not require reinstalling the system.
 
 ### Scope flags
 
 | Flag | What it resets |
 | --- | --- |
-| `--panel` *(default)* | `server.listen` (→ `:<port>`) + disable ACME/SSL. Port preserved. |
-| `--access` | Clear `public_host` / `access_sni` / `access_alpn` on all listeners. |
-| `--public` | Clear `server.public_url` (subscription falls back to the request host). |
-| `--all` | Apply all three scopes above. |
-| `--yes` / `-y` | Skip the interactive `y/N` prompt (for rescue scripts). |
+| `--panel` *(default)* | `server.listen` is reset to `:<port>` and ACME/SSL is disabled; the port is preserved. |
+| `--access` | `public_host`, `access_sni` and `access_alpn` are cleared on all listeners. |
+| `--public` | `server.public_url` is cleared, and subscriptions fall back to the request host. |
+| `--all` | All three scopes above are applied. |
+| `--yes` / `-y` | The interactive `y/N` prompt is skipped, for use in rescue scripts. |
 
 ### Interactive menu
 
@@ -49,14 +49,14 @@ Then open `http://<server-ip>:<port>/` (HTTP, not HTTPS) and re-apply your SSL, 
 sudo 3m-ui        # open the menu, choose option 16
 ```
 
-The menu walks you through scope selection (1/2/3) and confirmation, then stops the service, runs the binary and restarts the panel automatically.
+The menu guides through scope selection and confirmation, then stops the service, runs the binary and restarts the panel automatically.
 
 ### What it never touches
 
-- Users, listeners, traffic records, credentials
-- The SSL domain / cert paths (only the `Enabled` flag is flipped so you can re-enable from the UI after fixing the underlying issue)
-- The server port (preserved so SSH rescue doesn't require re-reading the YAML)
+- Users, listeners, traffic records and credentials are left unchanged.
+- The SSL domain and certificate paths are kept; only the `Enabled` flag is cleared, so SSL can be re-enabled from the UI once the underlying problem is fixed.
+- The server port is preserved, so a rescue over SSH does not require reading the YAML first.
 
 ### Re-enable SSL after rescue
 
-Open the panel over HTTP, go to **Settings → Certificates / SSL**, fix the underlying issue (e.g. wrong domain, missing 80/443 access), then toggle SSL back on. The previously-saved domain / cert files are still in the DB, so you only need to flip the switch.
+Open the panel over HTTP, go to **Settings → Certificates / SSL**, resolve the underlying problem, such as a wrong domain or unreachable ports 80 and 443, and enable SSL again. The domain and certificate files remain in the database, so the switch alone is sufficient.

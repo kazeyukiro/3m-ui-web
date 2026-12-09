@@ -4,24 +4,24 @@ title: Cluster / multi-node
 
 # Cluster / multi-node
 
-Register remote 3m-ui panels, health-check them, and merge their nodes into a user's subscription.
+Remote 3m-ui panels can be registered, health-checked and merged into a user's subscription.
 
 ## Concepts
 
-- Remote panel: base URL + API credential for another 3m-ui instance.
-- Node mirror: a remote listener reflected into local subscription output.
-- Push: optionally push selected local listeners to a remote (disabled by default; rename/port as needed).
+- A remote panel is another 3m-ui instance, addressed by base URL and API credential.
+- A node mirror is a remote listener reflected into local subscription output.
+- Push sends selected local listeners to a remote panel; it is disabled by default and renames or re-ports nodes as needed.
 
 ## Full workflow
 
-1. Register the remote: Cluster page → Add node, fill in the panel URL. Then press **Login** and sign in with the remote admin account to obtain a JWT (sync and push both depend on it; re-Login whenever an operation answers 401).
-2. Sync mirrors: press **Sync nodes**. Remote listeners are cached locally as mirrors, together with their share links and client YAML.
-3. Bind to a user: Users page → pick a user → **Bind nodes**. The lower half of the modal, **Remote cluster nodes**, is a multi-select of mirrors — choose the ones to distribute and save.
-4. User subscription: that user's subscription link now carries both local listeners and mirrored remote nodes.
+1. Register the remote on the Cluster page under **Add node**, entering the panel URL. **Login** then signs in with the remote admin account and obtains a JWT, which both sync and push depend on; the login has to be repeated whenever an operation answers 401.
+2. **Sync nodes** caches the remote listeners locally as mirrors, together with their share links and client YAML.
+3. On the Users page, select a user and open **Bind nodes**. The lower part of the dialog, **Remote cluster nodes**, is a multi-select of mirrors; the mirrors to distribute are chosen there and saved.
+4. The subscription link of that user then carries both local listeners and mirrored remote nodes.
 
 ## Subscription merge
 
-Bound users receive local listeners plus mirrored remote nodes in every export format:
+Bound users receive local listeners together with mirrored remote nodes in every export format:
 
 | Format | How to get it |
 | --- | --- |
@@ -30,18 +30,18 @@ Bound users receive local listeners plus mirrored remote nodes in every export f
 | sing-box | `?target=singbox` |
 | Loon / Surge / Quantumult X | `?target=loon` / `surge` / `quanx`; headerless QX snippet via `?target=qx-nodes` |
 
-Mirrored node names carry an `R<remote-id>-` prefix so they never collide with local nodes. A user bound to mirrors only — with no local listener — still gets every format.
+Mirrored node names carry an `R<remote-id>-` prefix, which keeps them distinct from local nodes. A user bound only to mirrors, without any local listener, still receives every format.
 
 ## Disable vs delete
 
-- Disable a remote: its mirrors are retracted from every subscription immediately; user bindings are kept, and nodes come back automatically once the remote is re-enabled — no re-binding needed.
-- Delete a remote: mirrors and all user bindings pointing at them are removed; subscriptions no longer contain any node from that remote.
+- Disabling a remote withdraws its mirrors from every subscription immediately. User bindings are kept, and the nodes return automatically once the remote is enabled again, without re-binding.
+- Deleting a remote removes its mirrors and every user binding that points at them, after which no subscription contains a node from that remote.
 
 ::: warning Notes on using Cluster
-- Prefer HTTPS and restricted API tokens on remotes.
-- Health checks skip dead remotes so one outage does not empty the whole subscription.
-- Confirm the port and name conflict policy before pushing, so existing remote nodes are not overwritten.
-- Mirrors marked "remote off" in the binding modal do not feed subscriptions until the parent remote is enabled again.
+- Remotes should use HTTPS and API tokens with restricted scope.
+- Health checks skip unreachable remotes, so a single outage does not empty an entire subscription.
+- The port and name conflict policy should be confirmed before a push, so that existing remote nodes are not overwritten.
+- Mirrors marked "remote off" in the binding dialog are excluded from subscriptions until the parent remote is enabled again.
 :::
 
-Button and field names follow the current panel's Cluster page.
+Button and field names follow the Cluster page of the current panel build.

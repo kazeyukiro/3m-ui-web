@@ -8,7 +8,7 @@ Public token URL (path may use `web_path` or the configured subscription base):
 
 `/api/v1/client/sub/{token}`, or configured subscription base + token.
 
-Append `?target=` to switch client formats. When omitted, the format is picked by User-Agent.
+Client formats are selected by appending `?target=`. When the parameter is omitted, the format is determined by the User-Agent.
 
 ## `?target=`
 
@@ -24,7 +24,7 @@ Append `?target=` to switch client formats. When omitted, the format is picked b
 | `qx-nodes` / `quanx-nodes` / `qx-snippet` / `quantumult-nodes` | The same node lines without a section header; intended for an added subscription (`server_remote`) |
 | `shadowrocket` | Base64 share-link list, identical to `v2ray` except that AnyTLS links keep only `sni` and `insecure` |
 
-Some clients hardcode short paths, which are registered as well: `/api/v1/client/json/<token>` forces singbox, `/api/v1/client/clash/<token>` forces clash, `/api/v1/client/v2ray/<token>` forces v2ray; root-level `/sub/<token>`, `/json/<token>`, `/clash/<token>`, `/v2ray/<token>` behave the same. Short paths only cover clash/v2ray/singbox — use `?target=` for everything else.
+Some clients hardcode short paths, which are registered as well: `/api/v1/client/json/<token>` forces singbox, `/api/v1/client/clash/<token>` forces clash, `/api/v1/client/v2ray/<token>` forces v2ray; root-level `/sub/<token>`, `/json/<token>`, `/clash/<token>`, `/v2ray/<token>` behave the same. Short paths cover only clash, v2ray and singbox, and every other format is selected with `?target=`.
 
 `quanx` and `qx-nodes` emit identical node lines and differ only in the header: `quanx` starts with `[server_local]` for a configuration import, `qx-nodes` carries no header at all for an added subscription (`server_remote`). Neither substitutes for the other: a document with a section header is rejected as a remote resource with `Response invalid`.
 
@@ -45,7 +45,7 @@ The parameter applies to every `?target=` value; a single-listener access-token 
 | `auto` / `0` / `host` | No rewrite; emit the hostname exactly as exported |
 | `6` / `ipv6` | Not supported; returns 422 |
 
-To check the rendering of individual nodes, use `?target=diag`. `&client=` selects `loon`, `surge`, `quanx` or `qx-nodes` (default `qx-nodes`); `?af=` follows the same rules as above. The response is JSON with one entry per node: the rendered line, dial address, skip decision and reason, and any address-family note. The endpoint reports rendering only and writes no profile.
+The rendering of individual nodes can be inspected with `?target=diag`. `&client=` selects `loon`, `surge`, `quanx` or `qx-nodes` (default `qx-nodes`); `?af=` follows the same rules as above. The response is JSON with one entry per node: the rendered line, dial address, skip decision and reason, and any address-family note. The endpoint reports rendering only and writes no profile.
 
 ```
 /api/v1/client/sub/<token>?target=diag&client=qx-nodes&af=auto
@@ -65,7 +65,7 @@ Without `?target=`, the default format is chosen from the User-Agent:
 | `loon` | Loon |
 | `v2ray` / `v2rayng` / `streisand` / `hiddify` / `nekobox`, etc. | Base64 share-link list |
 
-When no keyword matches, Clash-style is used. Pass `?target=` explicitly for a stable output.
+When no keyword matches, the Clash-style format is used, and an explicit `?target=` gives stable output.
 
 ## sing-box version handling
 
@@ -101,7 +101,7 @@ https://example.com/api/v1/client/sub/<token>?target=singbox&sbver=1.14
 
 `sbver` compares major and minor only, so `1.14` and `1.14.4` are equivalent; an unparsable value is ignored and the User-Agent decides. It is read only while rendering a sing-box document and has no effect on other formats.
 
-The copy buttons on the subscription page hand out the bare link, leaving the form to the client User-Agent. `sbver` is needed only when the User-Agent carries no version, which happens with some forks and with third-party converters fetching on the client's behalf. Do not add `sbver=1.14` for such a client if its core is below 1.14, since the document would then be rejected over `http_clients`.
+The copy buttons on the subscription page provide the bare link and leave the format to the User-Agent. `sbver` is needed only when the User-Agent carries no version, as happens with some forks and with third-party converters that fetch on behalf of the client. It should not be set to `1.14` for such a client whose core is older, since the document would then be rejected over `http_clients`.
 
 The sing-box deep link requires the inner query to be encoded as a whole:
 
@@ -111,7 +111,7 @@ sing-box://import-remote?url=https%3A%2F%2Fexample.com%2Fapi%2Fv1%2Fclient%2Fsub
 
 ## Apple clients (Loon / Surge / Quantumult X)
 
-All three are generated in native format and do not require a subconverter.
+All three are generated in their native format, without a subconverter.
 
 - Loon: one node per line in `[Proxy]`, with the password or UUID enclosed in double quotes. The manual only mandates quoting when the value contains a comma, but every format line and example uses quotes, and Loon adds them when saving the configuration. For example: `vmess-ws = VMess,127.0.0.1,20015,auto,"91066351-60f7-44b9-ad7e-c4bcc82524a6",transport=ws,alterId=0,path=/vmessws,host=cdn.example.com,over-tls=true,sni=cdn.example.com,udp=true,block-quic=false`
 - Surge: a complete mini profile consisting of an empty `[General]`, `[Proxy]`, a `[Proxy Group]` that references only real nodes, and `[Rule]`. VMess is written as `username=<UUID>`, and `encrypt-method` is emitted only for `aes-128-gcm` or `chacha20-ietf-poly1305`. `vmess-aead` is an independent Boolean that must match the server setting; the manual defines no rule for deriving it from the cipher, so it is not emitted. VLESS (iOS 6.0.0+ / Mac 6.12.0+) is written as `vless,host,port,username=` and supports REALITY, Vision, WS, gRPC, XHTTP and VLESS Encryption.

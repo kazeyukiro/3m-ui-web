@@ -7,38 +7,38 @@ description: 3m-ui · Users & traffic
 
 ### Quick create
 
-Users page → **Quick create**: username may be empty (auto-generated), password and UUID are generated, optional **Bind all nodes**. Plain credentials appear once in a dialog.
+**Quick create** on the Users page accepts an optional username, which is generated when left empty, together with an optional **Bind all nodes** flag; a password and UUID are generated as well. The plain credentials are shown once in a dialog.
 
-API: `POST /api/v1/users/quick` with body `{ "username"?: string, "bind_all_listeners"?: boolean, "remark"?: string }`. Response includes `{ user, password, uuid }`. Full create remains `POST /api/v1/users`. OpenAPI: `GET /api/v1/openapi.yaml`.
+The corresponding API is `POST /api/v1/users/quick` with a body of `{ "username"?: string, "bind_all_listeners"?: boolean, "remark"?: string }`, and the response contains `{ user, password, uuid }`. A full create remains `POST /api/v1/users`. The OpenAPI document is served at `GET /api/v1/openapi.yaml`.
 
 ### Traffic and limits
 
-- Total traffic quota, expiry, IP limit, subscription pull limit, and related fields
-- **Per-node accounting** applies each node’s traffic multiplier when billing
-- Online status comes from core connections; brief offline during reload is normal
+- A user carries a total traffic quota, an expiry date, an IP limit and a subscription pull limit, together with related fields.
+- Per-node accounting applies the multiplier of each node during billing.
+- Online status is derived from core connections, so a brief offline state during a reload is expected.
 
 ### Limit fields
 
 | Field | Meaning |
 |-------|---------|
-| `ip_limit` | `0` = unlimited concurrent source IPs. When set, the panel polls Mihomo connections about every **5 seconds** and closes excess IPs (not blocked at handshake). |
-| `sub_pull_limit` | `0` = unlimited. Max successful subscription downloads per **rolling 24 hours**; over limit returns **429**. |
+| `ip_limit` | `0` means unlimited concurrent source IPs. When set, the panel polls Mihomo connections about every **5 seconds** and closes connections from excess IPs; handshakes are not blocked. |
+| `sub_pull_limit` | `0` means unlimited. This is the maximum number of successful subscription downloads over a **rolling 24 hours**; requests beyond it return **429**. |
 
 ### Per-node traffic & multiplier
 
-Each node has a **traffic multiplier** (default 1). Raw bytes on that node × multiplier are added to the user’s quota (`traffic_used`).
+Each node carries a traffic multiplier, which defaults to 1. Raw bytes on that node multiplied by the multiplier are added to the user's `traffic_used`.
 
-Users page → **Node traffic** shows per-node raw and billed usage. API: `GET /api/v1/users/{id}/node-traffic`.
+**Node traffic** on the Users page shows raw and billed usage per node; the API is `GET /api/v1/users/{id}/node-traffic`.
 
 ### User fields (summary)
 
 | Field | Notes |
 |-------|--------|
-| Username | Unique; after hard-delete the name can be reused |
-| Remark | Display name / subscription title fallback |
-| Enabled | When off, auth and subscription fail |
-| Traffic limit | Bytes; `0` = unlimited |
-| Traffic used | Cumulative up/down (after multipliers where applicable) |
-| Expiry | Optional; related cycle/renew fields as in the current UI |
+| Username | Unique; the name becomes available again after a hard delete. |
+| Remark | Display name, and the fallback for the subscription title. |
+| Enabled | When disabled, authentication and subscription requests fail. |
+| Traffic limit | Bytes; `0` means unlimited. |
+| Traffic used | Cumulative upload and download, with multipliers applied where relevant. |
+| Expiry | Optional; the cycle and renewal fields follow the current UI. |
 
-Device and security-related options follow the fields shown in the current panel build; if something was removed or renamed, prefer the Release notes.
+Device and security options follow the fields present in the current panel build; where a field has been removed or renamed, the Release notes take precedence.

@@ -5,12 +5,12 @@ description: 3m-ui · NAT & ports
 
 # NAT & ports
 
-The panel port (default **8080**) and every listener (node) port must be reachable from clients.
+Both the panel port, which defaults to **8080**, and every listener port must be reachable from clients.
 
-- Allow the matching TCP (and UDP where the protocol needs it) in your cloud security group / firewall
-- On home broadband / NAT, forward the ports on your router
-- With panel HTTPS enabled, ACME validation usually also needs inbound **80** and/or **443**
+- The matching TCP port, and UDP where the protocol requires it, must be allowed in the cloud security group or firewall.
+- On home broadband or behind NAT, the ports are forwarded on the router.
+- When panel HTTPS is enabled, ACME validation usually also requires inbound port 80, port 443, or both.
 
-A node's access address can differ entirely from the panel domain — fill in the public host/port on the Listener itself.
+A node's access address may differ entirely from the panel domain; the public host and port are set on the listener itself.
 
-Set `public_url` so subscription links use your public domain or IP.
+`public_url` determines the domain or IP that subscription links contain.

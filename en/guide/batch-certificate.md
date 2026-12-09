@@ -4,16 +4,16 @@ title: Batch apply node certificates
 
 # Batch apply node certificates
 
-Use **Nodes → batch certificate** to push one PEM certificate and private key to many Listeners that already use TLS (or TLS-native protocols such as TUIC / Hysteria2 / AnyTLS).
+**Nodes → batch certificate** applies one PEM certificate and private key to several listeners that already use TLS, or to TLS-native protocols such as TUIC, Hysteria2 and AnyTLS.
 
 ## Behaviour
 
-- Only **selected** Listeners are updated; others are unchanged.
-- The panel writes `certificate` / `private-key` into each listener's config JSON, and Mihomo reloads after you generate / validate / apply the config.
-- On apply, the panel **completes the certificate chain** in the order "same-directory fullchain → same-directory ca/chain → AIA issuer"; see the "Certificate chain completion" section in [Panel SSL / ACME](./ssl-cert).
-- Share links and subscriptions resolve SNI from this material. A formal certificate with a complete chain no longer needs `skip-cert-verify`; it is still set for self-signed certs, no certificate with an IP endpoint, Reality, or an explicit override.
-- A protocol without `certificate` / `private-key` fields (ShadowQUIC, Shadowsocks, Snell, mieru, sudoku) is skipped and listed in `skipped`, not counted as a failure. ShadowQUIC encrypts with QUIC and disguises its handshake through `jls-upstream.addr`; Shadowsocks and Snell get TLS from the shadow-tls / res-tls / jls-config wrapper. None of them load a certificate.
-- A pure REALITY listener accepts these fields but drops them when the config is generated, because REALITY uses the target site's certificate instead of a local one.
+- Only the selected listeners are updated, and the others are left unchanged.
+- The panel writes `certificate` and `private-key` into the configuration of each listener, and Mihomo reloads after the configuration has been generated, validated and applied.
+- During application the panel completes the certificate chain, looking first for a fullchain in the same directory, then for a `ca` or `chain` file there, and finally for the issuer through AIA; see "Certificate chain completion" in [Panel SSL / ACME](./ssl-cert).
+- Share links and subscriptions take the SNI from this material. A formal certificate with a complete chain no longer needs `skip-cert-verify`, which is still set for self-signed certificates, for an IP endpoint without a certificate, for Reality and for an explicit override.
+- A protocol without `certificate` and `private-key` fields, namely ShadowQUIC, Shadowsocks, Snell, mieru and sudoku, is skipped and listed under `skipped` rather than counted as a failure. ShadowQUIC encrypts with QUIC and disguises its handshake through `jls-upstream.addr`, while Shadowsocks and Snell obtain TLS from the shadow-tls, res-tls or jls-config wrapper; none of them loads a certificate.
+- A pure REALITY listener accepts these fields but discards them when the configuration is generated, since REALITY uses the certificate of the target site rather than a local one.
 
 ## API
 
@@ -30,11 +30,11 @@ Use **Nodes → batch certificate** to push one PEM certificate and private key 
 }
 ```
 
-Provide exactly one of:
+Exactly one of the following is required:
 
-- PEM strings directly; or
-- both certificate and private key **file paths** (allowed directories include `/etc/letsencrypt/`, `/var/lib/3m-ui/`); or
-- `from_panel_ssl: true` (reuse the manual cert paths configured for panel SSL)
+- the PEM strings themselves;
+- both file paths, for the certificate and the private key, within allowed directories such as `/etc/letsencrypt/` and `/var/lib/3m-ui/`;
+- `from_panel_ssl: true`, which reuses the manual certificate paths configured for panel SSL.
 
 Response example:
 
@@ -46,18 +46,18 @@ Response example:
 }
 ```
 
-`skipped` means the protocol has no certificate fields and the listener was left untouched; `failed` means the write or validation failed.
+An entry in `skipped` means that the protocol has no certificate fields and the listener was left untouched, while an entry in `failed` means that the write or the validation failed.
 
 ## Requirements
 
-- Valid certificate + private key PEM, or paths the panel can read.
-- The listener protocol must expose `certificate` / `private-key`; protocols without them are skipped rather than reported as errors.
+- A valid certificate and private key in PEM form, or paths that the panel can read.
+- The listener protocol must expose `certificate` and `private-key`; a protocol without them is skipped rather than reported as an error.
 
 ## Relationship to panel SSL
 
-Panel HTTPS is documented in [Panel SSL / ACME](./ssl-cert). Batch certificates target **node inbound** certificates; the two are independent, except that `from_panel_ssl: true` reuses the panel's manual cert paths.
+Panel HTTPS is described in [Panel SSL / ACME](./ssl-cert). Batch certificates apply to node inbound certificates, and the two configurations are independent, except that `from_panel_ssl: true` reuses the manual certificate paths of the panel.
 
 ## After apply
 
-1. **Generate / validate / apply** config so the core reloads.
-2. Refresh client subscriptions so URIs pick up the new SNI and certificate verification result.
+1. **Generate / validate / apply** the configuration so that the core reloads.
+2. Refresh the client subscriptions so that URIs carry the new SNI and certificate verification result.

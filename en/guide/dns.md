@@ -5,28 +5,28 @@ description: 3m-ui · DNS control for the panel's Mihomo core
 
 # DNS settings
 
-**DNS settings** manage resolution on the panel's Mihomo core only; changes here do not modify client subscriptions. The controls are under **Config Engine → General Kernel Settings → DNS settings**.
+**DNS settings** control name resolution in the panel's Mihomo core only, and changes here do not affect client subscriptions. The controls are found under **Config Engine → General Kernel Settings → DNS settings**.
 
 ## Saving and applying
 
-1. Click **Save general settings** (persisted by the panel);
-2. Click **Generate & apply** so the core reloads.
+1. Save the values with **Save general settings**, which the panel persists.
+2. **Generate & apply** then reloads the core.
 
-Saving alone does not change the running core. The page reminds you to generate, validate and apply next.
+Saving alone does not change the running core, and the page reminds the operator to generate, validate and apply afterwards.
 
-## DNS is off by default (read this on upgrade)
+## DNS is off by default
 
-On a fresh install DNS is off — the Enable DNS switch stays at its default and the generated config contains `dns: {enable: false}`.
+On a fresh install DNS is disabled: the Enable DNS switch remains at its default, and the generated configuration contains `dns: {enable: false}`.
 
 ::: warning Read this before upgrading
-- Before this feature existed, the DNS section came from the default template (enabled, `fake-ip`, built-in resolvers);
-- Now DNS follows these settings, and the default is off;
-- If you had already saved DNS in the panel, that saved value is still used — it is not switched off behind your back.
+- Before this feature was introduced, the DNS section came from the default template, which enabled DNS with `fake-ip` and built-in resolvers.
+- DNS now follows these settings, and the default is off.
+- A DNS configuration that was already saved in the panel continues to be used and is not switched off implicitly.
 :::
 
-Enable it manually if you rely on `fake-ip`, `nameserver-policy`, `fallback` or `respect-rules` — for example domain-based routing or per-domain resolvers. WARP domain or global routing is unaffected; see "How it interacts with other configuration" below.
+DNS has to be enabled explicitly when `fake-ip`, `nameserver-policy`, `fallback` or `respect-rules` are relied on, for example for domain-based routing or per-domain resolvers. WARP domain routing and global routing are unaffected; see [How it interacts with other configuration](#how-it-interacts-with-other-configuration).
 
-The values shown the first time you open the form are: off, `fake-ip`, `0.0.0.0:1053`, `119.29.29.29` and `223.5.5.5`. Anything you leave empty falls back to the core default.
+The form is first shown with DNS off, in `fake-ip` mode, listening on `0.0.0.0:1053` and using `119.29.29.29` and `223.5.5.5`. Any field left empty falls back to the core default.
 
 ## Fields
 
@@ -48,19 +48,19 @@ The values shown the first time you open the form are: off, `fake-ip`, `0.0.0.0:
 
 | Field | YAML key | Notes |
 |-------|----------|-------|
-| Default nameserver | `default-nameserver` | Use IP addresses; resolves DNS server hostnames; encrypted DNS supported |
-| Nameserver | `nameserver` | UDP, TCP, DoT, DoH, DoQ, `system`, `DHCP`; keep `#proxy` / `&params` inside the address |
-| Fallback | `fallback` | Used together with fallback filtering |
-| Proxy server nameserver | `proxy-server-nameserver` | Resolves proxy node hostnames; required when `respect-rules` is on |
-| Direct nameserver | `direct-nameserver` | Resolvers for direct egress |
+| Default nameserver | `default-nameserver` | IP addresses are used, which resolve the hostnames of DNS servers; encrypted DNS is supported. |
+| Nameserver | `nameserver` | UDP, TCP, DoT, DoH, DoQ, `system` and `DHCP`; `#proxy` and `&params` remain part of the address. |
+| Fallback | `fallback` | Used together with fallback filtering. |
+| Proxy server nameserver | `proxy-server-nameserver` | Resolves the hostnames of proxy nodes; required when `respect-rules` is enabled. |
+| Direct nameserver | `direct-nameserver` | The resolvers used for direct egress. |
 | Direct nameserver follows policy | `direct-nameserver-follow-policy` | enabled / disabled / core default |
 
 ### Domain resolver policies
 
 | Field | YAML key | Notes |
 |-------|----------|-------|
-| Nameserver policy | `nameserver-policy` | domain / `geosite:` / `rule-set:` → resolvers (a list is allowed) |
-| Proxy server nameserver policy | `proxy-server-nameserver-policy` | Requires `proxy-server-nameserver` |
+| Nameserver policy | `nameserver-policy` | A domain, `geosite:` or `rule-set:` entry mapped to one resolver or a list of them. |
+| Proxy server nameserver policy | `proxy-server-nameserver-policy` | Requires `proxy-server-nameserver`. |
 
 ### Fake-IP
 
@@ -69,7 +69,7 @@ The values shown the first time you open the form are: off, `fake-ip`, `0.0.0.0:
 | Fake-IP range | `fake-ip-range` | CIDR, e.g. `198.18.0.1/16` |
 | Fake-IP range (IPv6) | `fake-ip-range6` | CIDR, e.g. `fdfe:dcba:9876::1/64` |
 | Fake-IP filter mode | `fake-ip-filter-mode` | `blacklist` / `whitelist` / `rule` |
-| Fake-IP filter | `fake-ip-filter` | One entry per line; in `rule` mode use rules such as `DOMAIN,example.com,real-ip` or `MATCH,fake-ip` |
+| Fake-IP filter | `fake-ip-filter` | One entry per line; in `rule` mode the entries are rules such as `DOMAIN,example.com,real-ip` or `MATCH,fake-ip`. |
 | Fake-IP TTL (seconds) | `fake-ip-ttl` | Empty = core default |
 
 ### Fallback filtering
@@ -80,27 +80,27 @@ The values shown the first time you open the form are: off, `fake-ip`, `0.0.0.0:
 | GeoIP code accepted | `fallback-filter.geoip-code` | e.g. `CN` |
 | Filtered IP ranges | `fallback-filter.ipcidr` | One CIDR per line |
 | Domains using fallback | `fallback-filter.domain` | One per line |
-| Fallback geosite set | `fallback-filter.geosite` | Deprecated by Mihomo — prefer `nameserver-policy` |
+| Fallback geosite set | `fallback-filter.geosite` | Deprecated by Mihomo; `nameserver-policy` is preferred. |
 | Lazy fallback query | `fallback-lazy-query` | enabled / disabled / core default |
 
 ## Validation
 
-The backend validates on save and returns 400 naming the offending field:
+Values are validated on save, and an HTTP 400 response names the offending field:
 
-- `enhanced-mode` ∈ `fake-ip` / `redir-host`; `cache-algorithm` ∈ `lru` / `arc`; `fake-ip-filter-mode` ∈ `blacklist` / `whitelist` / `rule`;
-- `listen` must be `host:port` with a port between 1 and 65535;
-- `fake-ip-range` / `fake-ip-range6` must be a valid CIDR of the matching IP version;
-- every policy entry needs a domain plus a resolver (string or non-empty list);
-- `respect-rules` requires `proxy-server-nameserver`;
-- every `fallback-filter.ipcidr` entry must be a valid CIDR.
+- `enhanced-mode` must be `fake-ip` or `redir-host`, `cache-algorithm` must be `lru` or `arc`, and `fake-ip-filter-mode` must be `blacklist`, `whitelist` or `rule`.
+- `listen` must be written as `host:port`, with a port between 1 and 65535.
+- `fake-ip-range` and `fake-ip-range6` must be valid CIDR blocks of the matching IP version.
+- Every policy entry requires a domain and a resolver, given as a string or a non-empty list.
+- `respect-rules` requires `proxy-server-nameserver`.
+- Every `fallback-filter.ipcidr` entry must be a valid CIDR block.
 
 ## How it interacts with other configuration
 
-- Overrides custom fragments: saved panel DNS wins over a `dns:` section in a custom fragment regardless of fragment order — hand-written DNS in a fragment is dropped silently. Move it here if it must apply to the server core.
-- WARP forces DNS on: with WARP domain or global routing enabled, the generated configuration turns DNS on even when this switch is off.
-- Not exported to subscriptions: server DNS settings stay on the server; what the subscription uses is decided on the subscription side.
+- DNS saved in the panel overrides a `dns:` section in a custom fragment, regardless of fragment order, and hand-written DNS in a fragment is dropped without warning. Such a section has to be moved here if it should apply to the server core.
+- WARP enables DNS: with WARP domain routing or global routing in use, the generated configuration enables DNS even when the switch is off.
+- Server DNS settings are never exported to subscriptions; the resolution used by a subscription is configured on the client side.
 
 ## Related
 
-- Where server traffic goes: [Outbounds](./outbounds.md);
+- Where server traffic goes: [Outbounds](./outbounds.md).
 - Server rules and WARP: [Routing](./routing.md) and [WARP](./warp.md).

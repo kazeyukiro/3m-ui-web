@@ -9,69 +9,67 @@ The **Routing** page has two scopes:
 
 | Tab | Stored as | Affects |
 |-----|-----------|---------|
-| **Client subscription** | `visual-config` | Mihomo/Clash **subscription** YAML (`proxy-groups` / `rules`) only |
-| **Server egress** | `server-routing` | **Panel Mihomo process** after traffic hits listeners (for panel Mihomo egress) |
+| **Client subscription** | `visual-config` | The Mihomo/Clash subscription YAML only, in `proxy-groups` and `rules` |
+| **Server egress** | `server-routing` | The panel's Mihomo process, once traffic has reached a listener |
 
 ## Batch import (both scopes)
 
-Both tabs share one **Batch import** button in the top-right of the rule editor.
+Both tabs share one **Batch import** button in the top-right corner of the rule editor.
 
-1. Paste one Mihomo rule per line. Lines starting with `#` are comments; blank lines are skipped.
-2. Click Parse & preview. The backend checks every line against the [official mihomo rule docs](https://wiki.metacubex.one/config/rules) and reports unknown rule types instead of guessing:
-   - accepted rules are shown normalized, e.g. `GEOIP,CN` → `GEOIP,cn`, bare IPs gain `/32`, `NETWORK,udp` → `NETWORK,UDP`;
-   - rejected lines show a line number and reason, and the rest of the batch still parses;
-   - duplicates within the batch are dropped.
-3. Confirmed rules go in just before the trailing MATCH rule — anything after MATCH never matches. Rules you already have are skipped and reported.
+1. Paste one Mihomo rule per line. Lines starting with `#` are comments, and blank lines are skipped.
+2. **Parse & preview** checks every line against the [official mihomo rule documentation](https://wiki.metacubex.one/config/rules) and reports an unknown rule type rather than guessing:
+   - accepted rules are shown normalised, for example `GEOIP,CN` becomes `GEOIP,cn`, a bare IP gains `/32`, and `NETWORK,udp` becomes `NETWORK,UDP`;
+   - a rejected line is reported with its line number and reason, and the rest of the batch is still parsed;
+   - duplicates within the batch are discarded.
+3. Confirmed rules are inserted immediately before the trailing MATCH rule, since anything after MATCH never matches. Rules that already exist are skipped and reported.
 
-A single import is capped at **5000** rules. Rule targets (`PROXY`, group names, …) must exist; a typo is rejected by the core at **Generate & apply**.
+A single import is limited to **5000** rules. Every rule target, such as `PROXY` or a group name, must exist; a misspelled target is rejected by the core at **Generate & apply**.
 
-Rule types and params follow the official docs exactly: 37 rule types (including the `AND` / `OR` / `NOT` / `SUB-RULE` logic rules); `no-resolve` / `src` params are only accepted on rules about the target IP (`IP-CIDR`, `IP-SUFFIX`, `GEOIP`, `IP-ASN`, `RULE-SET`, …). Preview endpoint: `POST /api/v1/config/rules/parse` (never persists).
+Rule types and parameters follow the official documentation: 37 rule types, including the `AND`, `OR`, `NOT` and `SUB-RULE` logic rules. The `no-resolve` and `src` parameters are accepted only on rules that test the target IP, such as `IP-CIDR`, `IP-SUFFIX`, `GEOIP`, `IP-ASN` and `RULE-SET`. Previews are served by `POST /api/v1/config/rules/parse`, which never persists anything.
 
 ::: warning RULE-SET caveat
-`RULE-SET,<name>,<TARGET>` references a rule-provider **in the same config**. In the server-egress scope, declare a same-named provider under **Rule providers (rule-set)** below; it takes effect on **Save → Generate & apply**. The client-subscription generator only emits the `rules` section (never `rule-providers`), so a RULE-SET rule in the client scope requires the client's own config to already define the same-named provider — otherwise the core errors with `rule set [<name>] not found` (mihomo behaviour, not an import-validation issue).
+`RULE-SET,<name>,<TARGET>` refers to a rule provider **within the same configuration**. In the server-egress scope a provider of the same name is declared under **Rule providers (rule-set)** below, and it takes effect on **Save → Generate & apply**. The client-subscription generator emits only the `rules` section and never `rule-providers`, so a RULE-SET rule in the client scope requires the configuration of the client to define the provider already; otherwise the core reports `rule set [<name>] not found`, which is mihomo behaviour rather than a problem with import validation.
 :::
 
 ## Client subscription
 
-- Community templates (YiXuanZX / echs-top / AIsouler) fill groups + rules for the **client** YAML. Switching a template **replaces** rules and groups (does not only append).
-- After save, **update the subscription in the client**.
-- These rules are not merged into the serving `config.yaml`.
+- Community templates (YiXuanZX, echs-top and AIsouler) supply groups and rules for the client YAML. Switching a template replaces the existing rules and groups rather than appending to them.
+- The subscription in the client has to be updated after saving.
+- These rules are never merged into the served `config.yaml`.
 
-GEOSITE/GEOIP templates need MetaCubeX geodata — update under **Settings → Proxy & Geo**.
+GEOSITE and GEOIP templates require MetaCubeX geodata, which is updated under **Settings → Proxy & Geo**.
 
 ## Server egress
 
-No community templates on this tab. Use **WARP domains** (after registering WARP in Settings) plus custom rules. Default remains `MATCH,DIRECT`.
+This tab offers no community templates. **WARP domains**, available once WARP has been registered in Settings, are combined with custom rules, and the default remains `MATCH,DIRECT`.
 
-The outbounds (proxy nodes) these rules point at are managed on the [Outbounds](./outbounds.md) page; this tab only picks one as the target. For the core's own DNS behaviour see [DNS settings](./dns.md).
+The outbounds that these rules point at are managed on the [Outbounds](./outbounds.md) page, and this tab only selects one as the target. The DNS behaviour of the core is described in [DNS settings](./dns.md).
 
 ## Server egress detail
 
-Controls how traffic **leaves the VPS** after a user connects to a node.
+This scope controls how traffic **leaves the VPS** after a user has connected to a node.
 
-- Default: `MATCH,DIRECT` (historical behaviour — all egress direct from the host).
-- You can add Mihomo rules and optional `proxies` / `proxy-groups` (e.g. a WARP outbound from Settings).
-- **Save → Generate & apply** so the core reloads.
-- API: `GET/PUT /api/v1/config/server-routing`  
-  body example: `{ "proxies": [], "proxyGroups": [], "rules": ["MATCH,DIRECT"], "warpDomains": [], "ruleProviders": [] }`
-- If no `MATCH,...` line is present, the panel appends `MATCH,DIRECT`.
+- The default is `MATCH,DIRECT`, which sends all egress directly from the host, as in earlier versions.
+- Mihomo rules can be added, together with optional `proxies` and `proxy-groups`, such as a WARP outbound created in Settings.
+- **Save → Generate & apply** reloads the core.
+- The API is `GET/PUT /api/v1/config/server-routing`, with a body such as `{ "proxies": [], "proxyGroups": [], "rules": ["MATCH,DIRECT"], "warpDomains": [], "ruleProviders": [] }`.
+- When no `MATCH,...` line is present, the panel appends `MATCH,DIRECT`.
 
-Server-side GEOIP/GEOSITE rules also need local Geo data.
+GEOIP and GEOSITE rules on the server side also require local Geo data.
 
 ## Config engine
 
-**Generate & apply** rebuilds listeners and applies **server egress** into the serving config. Client community rules stay subscription-only.
+**Generate & apply** rebuilds the listeners and writes the server egress into the served configuration. Community rules for clients remain confined to subscriptions.
 
-Cloudflare WARP registration is under **Settings**. See [WARP](./warp.md).
-
+Cloudflare WARP is registered under **Settings**; see [WARP](./warp.md).
 
 ## Rule providers (rule-set)
 
-Server egress can declare Mihomo **`rule-providers`** ([docs](https://wiki.metacubex.one/config/rule-providers/)).
+The server-egress scope can declare Mihomo `rule-providers` ([documentation](https://wiki.metacubex.one/config/rule-providers/)).
 
-1. **Routing → Server egress → Rule providers → Add rule provider**  
-2. **Save → Generate & apply** so `rule-providers:` is written (default path `./rule-providers/{name}.{format}` under Mihomo `-d`)  
-3. Rule line: `RULE-SET,<name>,<TARGET>`  
-4. Hot update: Mihomo `PUT /providers/rules/{name}`  
+1. Open **Routing → Server egress → Rule providers → Add rule provider**.
+2. **Save → Generate & apply** writes the `rule-providers:` section, with the default path `./rule-providers/{name}.{format}` under the Mihomo `-d` directory.
+3. Reference the provider with a rule such as `RULE-SET,<name>,<TARGET>`.
+4. A hot update is performed with the Mihomo endpoint `PUT /providers/rules/{name}`.
 
-API: `ruleProviders` on `server-routing`; `PUT /api/v1/config/rule-providers/{name}/update`; `GET /api/v1/config/rule-providers/status`
+The API takes `ruleProviders` in the `server-routing` body and provides `PUT /api/v1/config/rule-providers/{name}/update` and `GET /api/v1/config/rule-providers/status`.

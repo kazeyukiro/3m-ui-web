@@ -7,5 +7,4 @@ description: 3m-ui · Telegram
 
 ## Telegram
 
-Configure bot token and chat IDs in Settings. Optional alerts for traffic, expiry, login and system metrics.
-
+The bot token and chat IDs are configured in Settings. Alerts for traffic, expiry, login and system metrics are optional.

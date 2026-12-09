@@ -5,11 +5,11 @@ description: 3m-ui · Tunnel Health Watchdog
 
 # Tunnel Health Watchdog
 
-The **tunnel health watchdog** restores connectivity when the tunnel is effectively down while the proxy process is still running. The panel issues an HTTP probe at a fixed interval; when consecutive failures reach a configured threshold, it restarts the Mihomo core. The feature is disabled by default and takes effect as soon as settings are saved, without a panel restart.
+The **tunnel health watchdog** restores connectivity when the tunnel is effectively down while the proxy process is still running. The panel issues an HTTP probe at a fixed interval, and once consecutive failures reach a configured threshold it restarts the Mihomo core. The feature is disabled by default, and settings take effect as soon as they are saved, without a panel restart.
 
 ## Before enabling
 
-Restarting the core disconnects every connected client and briefly interrupts proxy service while the core comes back up. The watchdog is therefore off by default and should only be enabled with a clear understanding of this impact on each restart. Choose a sufficiently large failure threshold so that a transient hiccup at the probe target does not trigger a restart.
+A restart disconnects every connected client and interrupts proxy service briefly while the core returns. The watchdog is therefore disabled by default and should be enabled only with that impact in mind. The failure threshold should be high enough that a transient problem at the probe target does not trigger a restart.
 
 ## Settings
 
@@ -25,25 +25,25 @@ Configure under **Settings → System ops → Tunnel Health Watchdog**:
 | Failures | Consecutive failures before a restart | 3 | 1–1000 |
 | Cooldown (s) | Minimum seconds between two restarts | 300 | 1–86400 |
 
-Values outside the allowed range fall back to the defaults. A blank probe URL also falls back to the default.
+Values outside the allowed range fall back to the defaults, as does a blank probe URL.
 
 ## Probe criteria
 
-- Each probe is an HTTP GET request. A response with a status code below 500 counts as success. Codes 400–499 are still treated as a healthy tunnel — a changed probe path should not be read as a dead tunnel — while 500 and above count as failure.
+- Each probe is an HTTP GET request, and a response with a status code below 500 counts as success. Codes 400–499 still count as a healthy tunnel, since a changed probe path should not read as a dead tunnel, while 500 and above count as a failure.
 - Network errors, TLS errors and timeouts all count as failures.
-- The probe is routed through the optional proxy URL. Only the four schemes listed above are supported; any other scheme causes the probe to fail.
+- The probe is routed through the optional proxy URL. Only the four schemes listed above are supported, and any other scheme causes the probe to fail.
 - A successful probe clears the consecutive failure counter.
 
 ## Restart behavior
 
 - Probing and restarting occur only while the core is running. When the core has been stopped manually, the monitor neither probes it nor starts it.
-- A restart is triggered once consecutive failures reach the threshold. The restart goes through the core service's standard entry point and respects all existing constraints: the core-update busy guard, configuration validation and lifecycle serialization.
-- After a successful restart a cooldown period begins; further failures during the cooldown do not trigger another restart, preventing a restart loop.
+- A restart is triggered once consecutive failures reach the threshold. It goes through the standard entry point of the core service and respects the existing constraints: the core-update busy guard, configuration validation and lifecycle serialisation.
+- A cooldown follows a successful restart, during which further failures do not trigger another restart, which prevents a restart loop.
 - The consecutive failure counter is reset whenever settings change, so adjusting the threshold alone does not immediately cause a restart.
 
 ## Status and manual probe
 
-The card displays the time of the last probe and last restart, the consecutive failure count and the total restart count. **Test probe** runs a single probe and reports success or failure along with elapsed time. A manual test neither triggers a restart nor requires the core to be running, so it can be used to verify the URL and proxy configuration before enabling the monitor.
+The card shows the time of the last probe and of the last restart, together with the consecutive failure count and the total restart count. **Test probe** performs one probe and reports the outcome with the elapsed time. A manual test does not trigger a restart and does not require a running core, so the URL and proxy configuration can be verified before the monitor is enabled.
 
 Status fields:
 
@@ -59,7 +59,7 @@ Status fields:
 
 ## API
 
-Settings are stored as JSON under the `tunnel_health` key in the database and read and written through dedicated endpoints; saving applies them to the running monitor immediately.
+Settings are stored as JSON under the `tunnel_health` key in the database and are read and written through dedicated endpoints; saving applies them to the running monitor immediately.
 
 ```bash
 # Read settings

@@ -4,13 +4,13 @@ title: AI install prompt
 
 # AI install prompt
 
-This page provides a prompt you can hand to an AI assistant. Paste it into ChatGPT / Claude / Cursor, and add your OS version (for example Ubuntu 22.04), whether you already have root SSH, and whether 3m-ui is already installed.
+This page provides a prompt for an AI assistant. It is pasted into ChatGPT, Claude or Cursor, together with the OS version, for example Ubuntu 22.04, whether root SSH access is already available, and whether 3m-ui is already installed.
 
-The prompt text is maintained in `docs/ai-install-prompt.zh.txt` and `docs/ai-install-prompt.en.txt`; this page shows the same content. README and every other doc link here instead of keeping a copy, so the versions cannot drift apart.
+The prompt text is maintained in `docs/ai-install-prompt.zh.txt` and `docs/ai-install-prompt.en.txt`, and this page reproduces the same content. The README and every other document link here rather than keeping a copy, so the versions cannot diverge.
 
 ## One-click copy
 
-Load the plain-text prompt straight into your clipboard:
+The plain-text prompt can be loaded directly into the clipboard:
 
 ```bash
 # Simplified Chinese prompt
@@ -31,7 +31,7 @@ curl.exe -fsSL https://raw.githubusercontent.com/kazeyukiro/3m-ui/main/docs/ai-i
 curl.exe -fsSL https://raw.githubusercontent.com/kazeyukiro/3m-ui/main/docs/ai-install-prompt.en.txt | Set-Clipboard
 ```
 
-To read the text without copying it, drop the pipe and the clipboard command.
+The text can be read without copying it by omitting the pipe and the clipboard command.
 
 ## Prompt (English)
 
@@ -74,13 +74,13 @@ https://3m-ui.top/en/guide/ai-install-prompt and https://github.com/kazeyukiro/3
 
 ## Before running it
 
-- The prompt makes the assistant check and report first, then install only after you confirm. Starting straight away, or running `sudo su` first, is a deviation.
-- Have the assistant print every command before executing it. The prompt allows the official script only; a rewritten URL, extra flags or a mirror bypasses the `SHA256SUMS` check.
-- `x86_64` from `uname -m` maps to amd64 and `aarch64` to arm64. Other architectures need `--no-mihomo` and a Mihomo core you supply.
-- The panel port defaults to 8080. If it is taken, use `curl ... | sudo env PANEL_PORT=<port> sh` for a new install; on an existing machine use `sudo 3m-ui config port <port>`.
-- A new install assigns the panel a random path (`web_path`), and the `Panel URL` printed at the end of the installer already contains it. Use that line; the bare root address returns 404.
-- Do not run the installer again on an existing machine. Upgrade with `sudo 3m-ui update`.
-- If the panel stops loading, check the `Panel URL` and port first, then run `sudo 3m-ui healthcheck`. Only as a last resort, `sudo 3m-ui reset-config --panel --yes` resets the listen address and SSL — it stops the service and clears both.
+- The prompt requires the assistant to check and report first, and to install only after confirmation. Starting immediately, or running `sudo su` first, is a deviation.
+- Every command should be printed before it is executed. The prompt permits the official script only; a rewritten URL, additional flags or a mirror bypass the `SHA256SUMS` check.
+- `x86_64` from `uname -m` maps to amd64, and `aarch64` maps to arm64. Other architectures require `--no-mihomo` and a Mihomo core supplied by the operator.
+- The panel port defaults to 8080. When it is already in use, a new install takes `curl ... | sudo env PANEL_PORT=<port> sh`, while an existing installation uses `sudo 3m-ui config port <port>`.
+- A new install assigns the panel a random path (`web_path`), and the `Panel URL` printed at the end of the installation already contains it. That line should be used, since the bare root address returns 404.
+- The installer should not be run again on an existing machine; `sudo 3m-ui update` performs the upgrade.
+- When the panel stops loading, the `Panel URL` and the port should be checked first, followed by `sudo 3m-ui healthcheck`. Only as a last resort does `sudo 3m-ui reset-config --panel --yes` reset the listen address and SSL, which stops the service and clears both.
 
 ## Testing / pre-release channel (optional, not default)
 
@@ -131,7 +131,7 @@ https://3m-ui.top/guide/ai-install-prompt 与 https://github.com/kazeyukiro/3m-u
 ```
 
 ::: warning Safety notes
-The prompts only guide the official one-line installer from this repository's `scripts/install.sh`; downloads are verified against `SHA256SUMS`. Setting `THREE_M_UI_VERIFY_COSIGN=1` makes the installer verify the release signature with `cosign`, which must already be installed.
+The prompts only direct an assistant to the official one-line installer in `scripts/install.sh` of this repository, and downloads are verified against `SHA256SUMS`. With `THREE_M_UI_VERIFY_COSIGN=1`, the installer also verifies the release signature with `cosign`, which has to be installed beforehand.
 
-Do not let an AI assistant rewrite download URLs, append unknown flags, or switch to third-party mirrors, since that bypasses verification. Full install, upgrade and recovery instructions are in [Install](./install).
+An AI assistant should not rewrite download URLs, add unknown flags or switch to third-party mirrors, since any of these bypasses verification. Complete installation, upgrade and recovery instructions are in [Install](./install).
 :::
