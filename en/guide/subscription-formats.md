@@ -18,9 +18,9 @@ Client formats are selected by appending `?target=`. When the parameter is omitt
 | `v2ray` / `base64` | **Always** standard Base64 of newline-separated share links (`vless://`, `vmess://`, `tuic://`, …). Independent of the HTML page's "encrypt URI list" option |
 | `uri` / `raw` | Same links; may be plaintext when encryption is off |
 | `singbox` / `sing-box` / `sfa` / `sfm` | sing-box JSON (default TUN, DNS, routes for newer sing-box releases) plus node outbounds |
-| `loon` | Loon plugin config (`[Proxy]` section, native format — see below) |
-| `surge` | Surge profile (`[General]` / `[Proxy]` / `[Proxy Group]` / `[Rule]` mini profile, native format — see below) |
-| `quanx` / `quantumult` / `qx` | Quantumult X node section: `[server_local]` plus one node per line (native format — see below) |
+| `loon` | Loon plugin config (`[Proxy]` section, native format; see below) |
+| `surge` | Surge profile (`[General]` / `[Proxy]` / `[Proxy Group]` / `[Rule]` mini profile, native format; see below) |
+| `quanx` / `quantumult` / `qx` | Quantumult X node section: `[server_local]` plus one node per line (native format; see below) |
 | `qx-nodes` / `quanx-nodes` / `qx-snippet` / `quantumult-nodes` | The same node lines without a section header; intended for an added subscription (`server_remote`) |
 | `shadowrocket` | Base64 share-link list, identical to `v2ray` except that AnyTLS links keep only `sni` and `insecure` |
 
@@ -186,7 +186,7 @@ Share links have no single specification, so each protocol is described separate
 A few implementation details:
 
 - A Hysteria2 link always carries the `/` path, as in `hysteria2://<password>@<host>:<port>/?...`. Up/down bandwidth and `alpn` are outside that grammar; they appear only in the Loon and Surge profiles (`download-bandwidth` and similar). QX emits no Hysteria2 node line.
-- The published AnyTLS grammar defines only `sni` and `insecure`. The panel also writes `fp`, which clients read as the TLS ClientHello fingerprint — the v1.4.7 output carried it too; `alpn` and the idle-session settings are still omitted.
+- The published AnyTLS grammar defines only `sni` and `insecure`. The panel also writes `fp`, which clients read as the TLS ClientHello fingerprint, as the v1.4.7 output did; `alpn` and the idle-session settings are still omitted.
 - Shadowsocks follows SIP002: ciphers without the `2022-` prefix encode `method:password` as URL-safe Base64 with padding stripped; AEAD-2022 remains unencoded and percent-escaped. A plugin follows the `/` path, and `\`, `;`, `=` and `:` in plugin values are backslash-escaped per TOR_PT rules.
 - A multi-user Shadowsocks listener issues a per-user secret. 2022 ciphers write `serverPSK:userPSK`; legacy AEAD ciphers write the user PSK alone. When the `users` keys do not match the panel username but the map has a single entry, that entry is used. When several entries exist and none matches, no key is invented: the share link fails, and the Mihomo subscription keeps the server PSK.
 - When a TUIC v4 node carries only a token, the userinfo consists of that token alone and never becomes `tuic://:token@`.

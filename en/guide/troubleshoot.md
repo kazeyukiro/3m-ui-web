@@ -20,7 +20,7 @@ journalctl -u 3m-ui -n 100 --no-pager
 - An update that rolled back is reported by `GET /api/v1/mihomo/update`, which names the failed stage and the error. Before the running core is stopped, the updater validates the candidate executable, its version and the current configuration; a failed switch restores the previous binary and running state.
 - SSL failures generally reduce to ports 80 and 443, DNS resolution, or a mismatch between IP mode and domain mode.
 
-## Web UI unreachable — SSH rescue
+## Web UI unreachable: SSH rescue
 
 When access to the web UI has been lost, for example because the panel is bound to `127.0.0.1`, the port is wrong or the SSL configuration is broken, `3m-ui reset-config` over SSH restores safe defaults. The panel restarts in plain HTTP mode, after which settings can be re-applied from the browser.
 

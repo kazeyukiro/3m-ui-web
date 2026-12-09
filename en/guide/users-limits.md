@@ -1,8 +1,8 @@
 ---
-title: User limits — IP & subscription pull
+title: User limits: IP and subscription pull
 ---
 
-# User limits — IP & subscription pull
+# User limits: IP and subscription pull
 
 The following controls are stored on each proxy user and are available on the Users page and through the API.
 

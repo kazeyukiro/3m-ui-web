@@ -15,7 +15,7 @@ While `must_change_password` is set, only the password change route and a limite
 
 The machine-readable specification is served at `GET /api/v1/openapi.yaml`, which requires a JWT on most installations.
 
-### Listeners and users — async core apply
+### Listeners and users: asynchronous core apply
 
 Creating, updating or deleting a listener returns once the panel database has been written, while Mihomo `ApplyConfig` runs in the background with a debounce of about 400 ms. A user create or update that changes credentials follows the same pattern. A `201` or `200` response therefore does not mean that the core has finished reloading; a synchronous reload uses the node reload or core restart endpoints documented in the OpenAPI specification.
 
