@@ -28,7 +28,7 @@ description: 3m-ui · 入站管理（Listeners）
 
 ## 一键创建节点
 
-一键创建用于首次配置节点：选择节点类型（VLESS + REALITY、Hysteria 2、AnyTLS 或 ShadowQUIC）后，面板一次完成入站、与该入站绑定的专属代理用户和订阅链接的创建。端口、密码、REALITY 密钥与 TLS 证书均由面板生成，结果页按客户端列出订阅和二维码。
+一键创建面向首次配置。选择节点类型（VLESS + REALITY、Hysteria 2、AnyTLS 或 ShadowQUIC）后，面板会创建入站和绑定到该入站的专属代理用户，并生成订阅链接。端口、密码、REALITY 密钥与 TLS 证书均由面板生成，结果页按客户端列出订阅和二维码。
 
 ShadowQUIC 目前仅 Mihomo / Clash Meta 可以导入，结果页的客户端列表会过滤掉其余客户端。
 

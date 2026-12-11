@@ -28,7 +28,7 @@ Changing the protocol clears protocol-specific settings and applies the new prot
 
 ## One-click node
 
-One-click node is intended for first-time configuration: a node type (VLESS + REALITY, Hysteria 2, AnyTLS or ShadowQUIC) is selected, and the panel creates the inbound, a dedicated proxy user bound to it and the subscription link in one step. The port, password, REALITY keys and TLS certificate are generated automatically, and the result dialog lists the subscriptions per client together with a QR code. ShadowQUIC can be imported only by Mihomo and Clash Meta, so the client list contains only the entries that work.
+One-click node covers the first-time case. After a node type (VLESS + REALITY, Hysteria 2, AnyTLS or ShadowQUIC) is chosen, the panel creates the inbound and a dedicated proxy user bound to it, and generates the subscription link. The port, password, REALITY keys and TLS certificate are generated automatically, and the result dialog lists the subscriptions per client together with a QR code. ShadowQUIC can be imported only by Mihomo and Clash Meta, so the client list contains only the entries that work.
 
 The API is `POST /api/v1/nodes/one-click`. When the generated link contains a private or loopback address, the dialog asks for a public address to be set under Settings → Network first.
 
