@@ -34,9 +34,9 @@ description: 3m-ui · 服务端 Mihomo 的出站代理（proxies）
 OpenVPN 出站对应内核的 `openvpn` 出站，表单字段与 mihomo v1.19.34 的 `OpenVPNOption` 一致。除通用的服务器地址与端口外，配置须满足以下条件：
 
 - `ca` 为必填项，且必须是内联 PEM 证书块。
-- 认证方式二选一：客户端证书 `cert` 与私钥 `key`（均为 PEM，必须同时提供），或 `username`（通常配合 `password`）。
+- 认证方式为以下两种之一：客户端证书 `cert` 与私钥 `key`（均为 PEM，必须同时提供），或 `username`（通常配合 `password`）。
 - `tls-auth`、`tls-crypt` 与 `tls-crypt-v2` 三者互斥。`tls-auth` 与 `tls-crypt` 的静态密钥须为 256 字节的十六进制内容，`-----BEGIN/END OpenVPN Static key-----` 行与注释不计入。
-- 封闭取值按内核定义校验：`proto` 为 udp 或 tcp（含内核接受的别名），`dev` 仅支持 tun，`cipher`、`data-ciphers`、`data-ciphers-fallback`、`auth`、`comp-lzo` 与 `key-direction` 均限定在固定集合内。
+- 封闭取值按内核定义校验：`proto` 为 udp 或 tcp（含内核接受的别名），`dev` 仅支持 tun，`cipher`、`data-ciphers`、`data-ciphers-fallback`、`auth`、`comp-lzo` 与 `key-direction` 只能取内核列出的值。
 - `ping`、`ping-restart`、`tran-window`、`handshake-timeout` 与 `mtu` 须为非负整数；`ip-stack.mode` 可选 auto、gvisor 或 mips，拥塞控制可选 cubic、reno、bbr 或 bbr3。
 
 上述规则在保存阶段执行，不符合要求的配置会被拒绝，不会写入数据库，也不会生成内核无法启动的 YAML。证书、密钥、CA 与三个 TLS 静态密钥在表单中以多行文本录入，封闭集合以下拉框选择。`OpenVPNOption` 没有 smux 字段，表单不提供该选项。
