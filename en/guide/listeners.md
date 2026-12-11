@@ -5,19 +5,38 @@ description: 3m-ui · Inbounds
 
 # Inbounds
 
-Inbound listeners are created from the panel, and the protocol model follows the official Mihomo `listeners` (VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC and others).
+Inbound listeners are created from the panel, and the protocol model follows the official Mihomo `listeners` (VLESS, VMess, Trojan, Shadowsocks, Snell, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP and SOCKS).
+
+## Add and edit dialog
+
+Creation and editing share one dialog, divided into six tabs:
+
+| Tab | Contents |
+|-----|----------|
+| Basics | Enabled state, remark (the listener name), deploy target, protocol, bind address, port, traffic multiplier, and the UDP switch where the protocol supports it. |
+| Protocol | Protocol-specific settings, such as the VLESS flow, the Shadowsocks cipher and password, and the Hysteria2 bandwidth and obfuscation. |
+| Stream | Transport layer and its parameters: WebSocket path, gRPC service name, XHTTP and mKCP options. |
+| Security | Security layer and certificates: TLS, REALITY, ShadowTLS, ResTLS, JLS, TLS Mirror and Realm. |
+| Sniffing | Informational only. Mihomo listeners have no per-node sniffing fields; domain sniffing is handled by the panel-wide sniffer configuration. |
+| Advanced | Public host and port, SNI, client fingerprint and ALPN. HTTP and SOCKS inbounds omit the last three. |
+
+The deploy target is fixed to the local panel. Each 3m-ui instance manages its own host, so every inbound is created locally.
+
+When validation fails on submit, the dialog switches to the tab containing the first invalid field and shows the message beneath it.
+
+Changing the protocol clears protocol-specific settings and applies the new protocol's defaults; for VLESS the default REALITY target `www.microsoft.com:443` is filled in again. The remark, port, bind address, enabled state, UDP switch, traffic multiplier, public host and port, SNI, client fingerprint and ALPN belong to the node and are retained.
 
 ## One-click node
 
-One-click node is intended for first-time operators: a node type (VLESS + REALITY, Hysteria 2, AnyTLS or ShadowQUIC) is selected and created in a single step. The panel then creates the inbound, a dedicated proxy user bound to it and the subscription link. The port, password, REALITY keys and TLS certificate are generated automatically, and the result dialog lists the subscriptions per client together with a QR code. ShadowQUIC can be imported only by Mihomo and Clash Meta, so the client list contains only the entries that work.
+One-click node is intended for first-time configuration: a node type (VLESS + REALITY, Hysteria 2, AnyTLS or ShadowQUIC) is selected, and the panel creates the inbound, a dedicated proxy user bound to it and the subscription link in one step. The port, password, REALITY keys and TLS certificate are generated automatically, and the result dialog lists the subscriptions per client together with a QR code. ShadowQUIC can be imported only by Mihomo and Clash Meta, so the client list contains only the entries that work.
 
 The API is `POST /api/v1/nodes/one-click`. When the generated link contains a private or loopback address, the dialog asks for a public address to be set under Settings → Network first.
 
 ## Quick create
 
-**Quick create** covers the case where only a protocol and a name are required: the panel allocates a free port and supplies credentials and REALITY/TLS defaults. No proxy user is created, which suits setups that already manage subscriptions per user. The full edit form is used when finer control is needed.
+**Quick create** requires only a protocol and a name: the panel allocates a free port and supplies credentials and REALITY/TLS defaults. No proxy user is created, which suits deployments that already manage subscriptions per user. The full edit form is used when finer control is needed.
 
-## How saves work
+## Save and apply
 
 Create, update and delete write to the panel database first and return immediately. Applying the Mihomo configuration is debounced in the background, with a delay of about 400 ms, in the same way as user credential synchronisation. A successful UI response therefore does not mean that the core has finished reloading; the result should be confirmed through the runtime status or a connectivity check after a short wait. An activation failure is logged without rolling back the panel record, and the configuration has to be corrected and reloaded.
 

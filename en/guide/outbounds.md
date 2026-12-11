@@ -19,7 +19,7 @@ Outbound definitions exist only on the server side; nodes for client subscriptio
 
 ## Supported protocols
 
-The supported protocols are those of inbound management plus WireGuard: Shadowsocks, Snell, VMess, VLESS, Trojan, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP, SOCKS and WireGuard.
+The supported protocols are those of inbound management plus WireGuard and OpenVPN: Shadowsocks, Snell, VMess, VLESS, Trojan, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP, SOCKS, WireGuard and OpenVPN.
 
 The UI writes the names used by Mihomo: Shadowsocks becomes `ss`, SOCKS becomes `socks5`, and both TUIC versions become `tuic` with their own credentials. WireGuard accepts either a single root peer or a structured peer list.
 
@@ -28,6 +28,18 @@ The UI writes the names used by Mihomo: Shadowsocks becomes `ss`, SOCKS becomes 
 **Basic connection** fields come first. The optional parameters for protocol, transport, TLS, dial, multiplexing and WireGuard are grouped below, using the Mihomo field names; the catalogue follows the option structs of the bundled Mihomo v1.19.34.
 
 Optional booleans have three states: enabled, disabled or the Mihomo default. Clearing an optional field restores the core default rather than writing `false`.
+
+## OpenVPN
+
+The OpenVPN outbound maps to the core's `openvpn` outbound, and the form follows `OpenVPNOption` in mihomo v1.19.34. Beyond the common server address and port, a definition must satisfy the following rules:
+
+- `ca` is required and must be an inline PEM certificate block.
+- Authentication is either a client certificate pair (`cert` and `key`, both PEM and both required) or `username`, normally with `password`.
+- `tls-auth`, `tls-crypt` and `tls-crypt-v2` are mutually exclusive. The static key for `tls-auth` or `tls-crypt` must be 256 bytes of hexadecimal data after the BEGIN/END lines and comments are removed.
+- Closed value sets follow the core: `proto` is udp or tcp (including the aliases the core accepts), `dev` is limited to tun, and `cipher`, `data-ciphers`, `data-ciphers-fallback`, `auth`, `comp-lzo` and `key-direction` accept only the listed values.
+- `ping`, `ping-restart`, `tran-window`, `handshake-timeout` and `mtu` must be non-negative integers. `ip-stack.mode` accepts auto, gvisor or mips, and the congestion controller accepts cubic, reno, bbr or bbr3.
+
+These checks run when the outbound is saved, so a definition that would prevent the core from starting is rejected instead of written to the database. Certificates, keys, the CA and the three TLS static keys are entered in multi-line text areas; closed sets use selects. `OpenVPNOption` has no smux field, so the form does not offer one.
 
 ## Save and apply
 

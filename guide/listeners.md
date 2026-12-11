@@ -5,23 +5,42 @@ description: 3m-ui · 入站管理（Listeners）
 
 # 入站管理（Listeners）
 
-面板中创建的入站 Listener，其协议模型与 Mihomo 官方的 `listeners` 对齐，支持 VLESS、VMess、Trojan、Shadowsocks、Hysteria2、TUIC 等协议。
+面板创建的入站 Listener 沿用 Mihomo 官方 `listeners` 的协议模型，支持 VLESS、VMess、Trojan、Shadowsocks、Snell、Hysteria2、TUIC v4/v5、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel 以及 HTTP、SOCKS。
+
+## 添加与编辑
+
+新建和编辑共用一个弹窗，配置项按用途分为六个标签页：
+
+| 标签页 | 配置内容 |
+|--------|----------|
+| 基础 | 启用状态、备注（即节点名称）、部署位置、协议、监听地址、端口、流量倍率，以及协议支持时的 UDP 开关。 |
+| 协议 | 协议自身的参数，例如 VLESS 的 Flow、Shadowsocks 的加密方式与密码、Hysteria2 的带宽与混淆。 |
+| 传输 | 传输层及其参数，例如 WebSocket 路径、gRPC 服务名、XHTTP 与 mKCP 选项。 |
+| 安全 | 安全层与证书，包括 TLS、REALITY、ShadowTLS、ResTLS、JLS、TLS Mirror 与 Realm。 |
+| 嗅探 | 说明性内容。Mihomo 的 listener 没有单节点嗅探字段，域名嗅探由面板的全局 sniffer 配置统一处理。 |
+| 高级 | 公网地址、公网端口、SNI、客户端指纹与 ALPN。HTTP 与 SOCKS 入站不提供后三项。 |
+
+部署位置固定为「本机面板」：每个 3m-ui 实例只管理所在主机，入站一律创建在本机。
+
+提交时若字段校验未通过，弹窗会切换到首个出错字段所在的标签页，并在该字段下方显示提示。
+
+更换协议会清空协议相关的配置并套用新协议的默认值，VLESS 还会重新填入默认的 REALITY 目标 `www.microsoft.com:443`。备注、端口、监听地址、启用状态、UDP、流量倍率以及公网地址、SNI、客户端指纹和 ALPN 属于节点本身的属性，切换协议时予以保留。
 
 ## 一键创建节点
 
-该功能面向首次使用的用户。选定节点类型（VLESS + REALITY、Hysteria 2、AnyTLS 或 ShadowQUIC）并点击一次，面板会创建入站、创建与该入站绑定的专属代理用户，并生成订阅链接。端口、密码、REALITY 密钥和 TLS 证书均自动生成，结果页给出各客户端的订阅与二维码。
+一键创建用于首次配置节点：选择节点类型（VLESS + REALITY、Hysteria 2、AnyTLS 或 ShadowQUIC）后，面板一次完成入站、与该入站绑定的专属代理用户和订阅链接的创建。端口、密码、REALITY 密钥与 TLS 证书均由面板生成，结果页按客户端列出订阅和二维码。
 
-ShadowQUIC 目前只有 Mihomo / Clash Meta 可以导入，结果页的客户端列表会自动过滤，只保留可用的项。
+ShadowQUIC 目前仅 Mihomo / Clash Meta 可以导入，结果页的客户端列表会过滤掉其余客户端。
 
 对应接口为 `POST /api/v1/nodes/one-click`。若生成的链接指向内网或本机地址，结果页会提示先在「设置 → 网络」中填写公网地址。
 
 ## 快速创建
 
-只需要协议和名称时，可以使用「快速创建」：面板分配空闲端口，填充凭证与 REALITY/TLS 默认值，但不创建代理用户，适合已经按用户体系管理订阅的场景。需要精细控制时使用完整编辑表单。
+「快速创建」只要求协议与名称。面板分配空闲端口，填充凭证与 REALITY/TLS 默认值，不创建代理用户，适用于已按用户体系管理订阅的部署。需要逐项控制时使用完整表单。
 
-## 保存如何生效
+## 保存与生效
 
-创建、更新和删除操作先写入面板数据库并立即返回成功，Mihomo 配置的应用在后台去抖，延迟约 400ms，用户凭证同步也是如此。接口返回成功不代表内核已完成重载，稍后通过运行状态或连通性检测确认。激活失败会记录日志，但不会回滚面板中的记录，修正配置后重新加载即可。
+创建、更新和删除操作先写入面板数据库并立即返回，Mihomo 配置的应用在后台合并处理，延迟约 400 ms，用户凭证同步也是如此。因此接口返回成功不代表内核已完成重载，应稍后通过运行状态或连通性检测确认。激活失败只记录日志，不回滚面板中的记录；修正配置后重新加载即可。
 
 接口为 `POST /api/v1/nodes`、`POST /api/v1/nodes/quick` 和 `POST /api/v1/nodes/one-click`，前两者在 `/listeners` 下有别名。OpenAPI 定义见 `GET /api/v1/openapi.yaml`。
 

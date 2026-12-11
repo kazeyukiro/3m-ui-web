@@ -12,7 +12,7 @@ description: 3m-ui · SSH 管理菜单（acme.sh 证书 / 语言切换 / 命令�
 3m-ui help       # 命令行用法
 ```
 
-菜单采用传统的**编号文本形式**，输入数字后回车即可执行。原有的 `a`（卸载）和 `0`（退出）继续可用。
+菜单采用传统的**编号文本形式**，输入数字后回车即可执行。原有的 `a`（卸载）和 `0`（退出）继续可用；输入 `q` 或 `Q` 也可直接退出。
 
 ## 菜单项
 
@@ -94,9 +94,24 @@ description: 3m-ui · SSH 管理菜单（acme.sh 证书 / 语言切换 / 命令�
 
 各服务商的 DNS API 名称（如 `dns_cf`、`dns_ali`、`dns_dp`、`dns_aws`、`dns_gd`、`dns_ovh`）见 [acme.sh dnsapi 列表](https://github.com/acmesh-official/acme.sh/wiki/dnsapi)。
 
+### standalone 与 TLS-ALPN 的前置依赖
+
+standalone 和 TLS-ALPN 由 acme.sh 自带的临时服务完成验证，该服务依赖 socat 或 python（python、python2、python3 均可）。两者都不存在时，acme.sh 会先完成账号注册，直到验证阶段才报错退出。菜单在签发前检查；缺失时直接说明并给出安装命令：
+
+```bash
+# Debian / Ubuntu
+apt install -y socat
+# RHEL / CentOS
+dnf install -y socat
+# Arch
+pacman -S socat
+```
+
+也可以安装 python3 代替 socat。
+
 ### IP 证书
 
-acme.sh 支持为 IP 地址签发证书，只需把 IP 直接填入「域名或 IP 地址」输入框，对应 `-d 1.2.3.4`，见 [wiki/ipcert](https://github.com/acmesh-official/acme.sh/wiki/ipcert)。
+acme.sh 支持为 IP 地址签发证书：将 IP 填入「域名或 IP 地址」输入框即可，对应 `-d 1.2.3.4`，见 [wiki/ipcert](https://github.com/acmesh-official/acme.sh/wiki/ipcert)。
 
 **限制（RFC 8738）**：IP 标识符**不能通过 DNS 方式验证**，只能使用 http-01 或 tls-alpn-01。可用的方式因此是 standalone、webroot、nginx、apache 和 TLS-ALPN。输入为 IP 却选择了 DNS API 时，菜单会直接拒绝并提示，不会等到填完 API 凭据后才在 CA 端失败。
 
@@ -108,16 +123,18 @@ IP 证书目前只有 Let's Encrypt 可以签发，且必须使用 `shortlived` 
 
 | 选项 | 参数 | 说明 |
 |------|------|------|
-| staging 测试环境 | `--staging` | 使用 CA 的测试端点，不占用正式额度，适合先验证流程。 |
-| 密钥长度 | `-k` | `2048` / `3072` / `4096` / `8192` 或 `ec-256` / `ec-384` / `ec-521` |
+| staging 测试环境 | `--staging` | 使用 CA 的测试端点，不占用正式额度，可用于先验证流程。 |
+| 密钥长度 | `-k` | `2048` / `3072` / `4096` / `8192` / `ec-384` / `ec-521`；`ec-256` 会先警告并要求确认 |
 | DNS 传播等待 | `--dnssleep` | 额外等待的秒数，acme.sh 默认已通过 DoH 自动轮询。 |
-| 提前续期天数 | `--days` | 默认 30 天，IP 证书默认 3 天。 |
+| 提前续期天数 | `--days` | 默认 30 天，IP 证书固定为 3 天；可填负数，表示按 notAfter 倒推续期时间。 |
 | 调试级别 | `--debug 0-3` | 排错时使用。 |
 | OCSP Must-Staple | `--ocsp-must-staple` | 要求服务端支持 stapling。 |
 | 首选证书链 | `--preferred-chain` | 例如 `ISRG Root X1`。 |
 | EAB 凭据 | `--eab-kid` / `--eab-hmac-key` | 部分 CA 要求，**必须成对填写**。 |
 
-取值不合法时（例如 `-k 1024`、`--debug 9`、EAB 只填一半），菜单会当场拒绝，不会传给 acme.sh。
+取值不合法时（例如 `-k 1024`、`--debug 9`、EAB 只填一半），菜单会立即拒绝，不会传给 acme.sh。
+
+acme.sh 3.1.8 起不再推荐 `ec-256`，未加 `--force` 时直接拒绝。菜单在选中该值后说明原因并请求二次确认，确认后追加 `--force`；已有 `ec-256` 证书在续期时会改用 `ec-384` 密钥。其余密钥长度直接传给 acme.sh。
 
 ECC 证书由 acme.sh 存放在 `<域名>_ecc` 目录下。菜单在续期、部署、吊销和导出时会自动补上 `--ecc`，无需手动区分。
 

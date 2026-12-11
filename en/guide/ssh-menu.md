@@ -12,7 +12,7 @@ Running `3m-ui` on the server opens the management menu, which is the main rescu
 3m-ui help       # command-line usage
 ```
 
-The menu is a numbered text interface: a number is entered and confirmed with Enter. The legacy `a` key for uninstall and `0` key for exit remain available.
+The menu is a numbered text interface: a number is entered and confirmed with Enter. The legacy `a` key for uninstall and `0` key for exit remain available, and `q` or `Q` also exits.
 
 ## Menu items
 
@@ -94,6 +94,21 @@ Menu 2 asks how the challenge should be solved, matching the `--issue` flags of 
 
 The DNS API names, such as `dns_cf`, `dns_ali`, `dns_dp`, `dns_aws`, `dns_gd` and `dns_ovh`, are listed in the [acme.sh dnsapi wiki](https://github.com/acmesh-official/acme.sh/wiki/dnsapi).
 
+### Prerequisites for standalone and TLS-ALPN
+
+standalone and TLS-ALPN use acme.sh's built-in challenge server, which depends on socat or python (python, python2 or python3). With neither present, acme.sh registers the account first and only fails at the challenge stage. The menu checks beforehand and, when neither is found, explains the requirement and prints the install command:
+
+```bash
+# Debian / Ubuntu
+apt install -y socat
+# RHEL / CentOS
+dnf install -y socat
+# Arch
+pacman -S socat
+```
+
+python3 can be installed instead of socat.
+
 ### IP certificates
 
 acme.sh can issue a certificate for an IP address: the address is entered at the "Domain or IP address" prompt and becomes `-d 1.2.3.4`, as described in [wiki/ipcert](https://github.com/acmesh-official/acme.sh/wiki/ipcert).
@@ -109,15 +124,17 @@ During issuance the menu asks for the following optional values, each of which i
 | Option | Flag | Notes |
 |--------|------|-------|
 | Staging server | `--staging` | Uses the test endpoint of the CA, which does not count against rate limits. |
-| Key length | `-k` | `2048` / `3072` / `4096` / `8192`, or `ec-256` / `ec-384` / `ec-521` |
+| Key length | `-k` | `2048` / `3072` / `4096` / `8192` / `ec-384` / `ec-521`; `ec-256` warns first and asks for confirmation |
 | DNS propagation wait | `--dnssleep` | Additional seconds to wait; acme.sh already polls through DoH by default. |
-| Renew-before days | `--days` | Defaults to 30, and to 3 for IP certificates. |
+| Renew-before days | `--days` | Defaults to 30, and to 3 for IP certificates. A negative value counts back from notAfter. |
 | Debug level | `--debug 0-3` | Enabled for troubleshooting. |
 | OCSP Must-Staple | `--ocsp-must-staple` | Requires stapling support on the server. |
 | Preferred chain | `--preferred-chain` | e.g. `ISRG Root X1` |
 | EAB credentials | `--eab-kid` / `--eab-hmac-key` | Required by some CAs, and both values must be supplied. |
 
 Invalid values, such as `-k 1024`, `--debug 9` or an incomplete EAB pair, are rejected immediately rather than passed to acme.sh.
+
+Since acme.sh 3.1.8, `ec-256` is no longer recommended and is refused without `--force`. After the value is selected, the menu explains why and asks for a second confirmation; on confirmation it appends `--force`. An existing `ec-256` certificate is moved to an `ec-384` key when it is renewed. Other key lengths are passed through unchanged.
 
 acme.sh stores ECC certificates under `<domain>_ecc`, and the menu adds `--ecc` automatically when renewing, deploying, revoking or exporting, so the two kinds need not be distinguished.
 
