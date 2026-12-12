@@ -29,11 +29,6 @@ The UI writes the names used by Mihomo: Shadowsocks becomes `ss`, SOCKS becomes 
 
 Optional booleans have three states: enabled, disabled or the Mihomo default. Clearing an optional field restores the core default rather than writing `false`.
 
-Two outbound fields added in core v1.19.35 are available in the form:
-
-- `userkey` on a Snell outbound is accepted only with `version: 6` and is limited to 255 bytes; any other version, or a longer value, is rejected when the definition is saved.
-- `max-receive-buffer-per-stream` under the VLESS `xhttp-opts` sets the receive window of one HTTP/2 stream in bytes, from 0 to 2147483647. A value of 0 keeps the HTTP/2 library default, and the field applies to HTTP/2 transport only. The field of the same name under `download-settings` overrides the downlink direction separately.
-
 ## OpenVPN
 
 The OpenVPN outbound maps to the core's `openvpn` outbound, and the form follows `OpenVPNOption` in mihomo v1.19.35. Beyond the common server address and port, a definition must satisfy the following rules:

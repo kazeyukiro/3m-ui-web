@@ -29,11 +29,6 @@ description: 3m-ui · 服务端 Mihomo 的出站代理（proxies）
 
 可选布尔项是**三态**：启用、禁用或跟随 Mihomo 默认值。留空即恢复内核默认值，不会写成 `false`。
 
-内置内核 v1.19.35 新增的两个出站字段已同步到表单：
-
-- Snell 出站的 `userkey` 只在 `version: 6` 时有效，长度上限为 255 字节；版本不符或内容超长会在保存阶段被拒绝。
-- VLESS 出站 `xhttp-opts` 的 `max-receive-buffer-per-stream` 用于设置单个 HTTP/2 流的接收窗口，单位为字节，取值范围是 0–2147483647。取值 0 表示沿用 HTTP/2 库的默认值；该字段只在 HTTP/2 传输下生效。`download-settings` 中的同名字段可以单独覆盖下行方向。
-
 ## OpenVPN
 
 OpenVPN 出站对应内核的 `openvpn` 出站，表单字段与 mihomo v1.19.35 的 `OpenVPNOption` 一致。除通用的服务器地址与端口外，配置须满足以下条件：
