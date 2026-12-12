@@ -59,6 +59,21 @@ ShadowQUIC 目前仅 Mihomo / Clash Meta 可以导入，结果页的客户端列
 
 同一端口可以同时配置 TCP 与 UDP 监听，生成配置时同样允许两者共存。
 
+## Snell 入站
+
+Snell 是明文协议，TLS 由 shadow-tls、res-tls 或 jls-config 包装层提供。字段与 Mihomo 官方 `listeners/snell` 一致：
+
+| 字段 | 说明 |
+|------|------|
+| `psk` | 必填。`version: 6` 要求长度为 12 到 255 字节。 |
+| `version` | 1–6，留空时内核按 4 处理；表单默认 4。 |
+| `mode` | 仅 `version: 6`：`default`、`unshaped`、`unsafe-raw`，需与客户端一致。其他版本填写会被拒绝。 |
+| `obfs-opts` | 仅 `version` 1–5：模式为 `http` 或 `tls`，`mode` 与 `host` 需同时填写。`version: 6` 已用 PSK 派生的流量整形替代简单混淆，表单禁用该字段。 |
+| `udp` | UDP over TCP，新建 Snell 入站时默认开启。 |
+| `shadow-tls` / `res-tls` / `jls-config` | 三者只能启用其中一个，内核启动时也会拒绝同时启用。 |
+
+面板在保存阶段按上述规则校验，错误信息与内核启动时的提示一致，避免写入无法生效的配置。
+
 ## 协议与传输的组合限制
 
 面板的入站字段与 Mihomo 的 listener 结构一一对应。有些组合在客户端语法中存在，服务端并不提供：

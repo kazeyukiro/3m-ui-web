@@ -57,6 +57,21 @@ The batch certificate API is `POST /api/v1/nodes/batch/certificate`.
 
 TCP and UDP listeners may share the same port, and configuration generation accepts that arrangement.
 
+## Snell inbound
+
+Snell is a plaintext protocol; TLS is provided by the shadow-tls, res-tls or jls-config wrapper. The fields match the official Mihomo `listeners/snell`:
+
+| Field | Notes |
+|-------|-------|
+| `psk` | Required. `version: 6` requires 12 to 255 bytes. |
+| `version` | 1–6. When omitted the core treats it as 4; the form defaults to 4. |
+| `mode` | `version: 6` only: `default`, `unshaped` or `unsafe-raw`, and it must match the client. Setting it on other versions is rejected. |
+| `obfs-opts` | `version` 1–5 only: mode `http` or `tls`, with `mode` and `host` set together. Version 6 replaces simple obfs with PSK-derived traffic shaping, so the form disables the field. |
+| `udp` | UDP over TCP, enabled by default when a Snell inbound is created. |
+| `shadow-tls` / `res-tls` / `jls-config` | At most one may be enabled; the core also rejects more than one at startup. |
+
+The panel applies these rules on save, and the messages match the core's own startup errors, so a configuration that cannot take effect is not written.
+
 ## Protocol and transport limits
 
 Inbound fields map directly onto the Mihomo listener structs, and some combinations that exist in client grammar have no server-side counterpart:

@@ -70,6 +70,7 @@ The form is first shown with DNS off, in `fake-ip` mode, listening on `0.0.0.0:1
 | Fake-IP range (IPv6) | `fake-ip-range6` | CIDR, e.g. `fdfe:dcba:9876::1/64` |
 | Fake-IP filter mode | `fake-ip-filter-mode` | `blacklist` / `whitelist` / `rule` |
 | Fake-IP filter | `fake-ip-filter` | One entry per line; in `rule` mode the entries are rules such as `DOMAIN,example.com,real-ip` or `MATCH,fake-ip`. |
+| Disable Fake-IP mapping | `fake-ip-disable-mapping` | enabled / disabled / core default. Applies to `fake-ip` mode only: when enabled the core keeps no IP-to-domain mapping cache, which lowers memory use and disables reverse lookups that depend on it. |
 | Fake-IP TTL (seconds) | `fake-ip-ttl` | Empty = core default |
 
 ### Fallback filtering

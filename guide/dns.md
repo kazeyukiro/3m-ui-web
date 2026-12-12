@@ -70,6 +70,7 @@ description: 3m-ui · 服务端 Mihomo 内核的 DNS 控制
 | Fake-IP IPv6 地址段 | `fake-ip-range6` | CIDR 格式，例如 `fdfe:dcba:9876::1/64`。 |
 | Fake-IP 筛选模式 | `fake-ip-filter-mode` | `blacklist` / `whitelist` / `rule` |
 | Fake-IP 筛选条目 | `fake-ip-filter` | 每行一条；`rule` 模式下填写 `DOMAIN,example.com,real-ip`、`MATCH,fake-ip` 这类规则。 |
+| 不记录 Fake-IP 映射 | `fake-ip-disable-mapping` | 启用 / 禁用 / 内核默认。仅在 `fake-ip` 模式下生效：开启后不建立 IP 到域名的映射缓存，可降低内存占用，依赖该缓存的反查不可用。 |
 | Fake-IP TTL（秒） | `fake-ip-ttl` | 留空时使用内核默认值。 |
 
 ### 后备解析筛选
