@@ -7,7 +7,7 @@ Requirements:
 3. After install:
    - Save the one-time admin password printed in the terminal (it is not shown again; run `sudo 3m-ui reset-admin` if lost)
    - Confirm the service with `systemctl status 3m-ui` (or equivalent)
-   - Explain how to reach http://SERVER_IP:8080/ and that the password must be changed on first login
+   - Explain how to reach the Panel URL printed at the end (http://SERVER_IP:8080/RANDOM/) and that the password must be changed on first login
 4. Common ops: `sudo 3m-ui status | update | logs | restart | backup`
 5. Docs: https://3m-ui.top/docs/ and https://github.com/kazeyukiro/3m-ui
 6. Do not wipe existing /etc/3m-ui or /var/lib/3m-ui; prefer `sudo 3m-ui update` for upgrades.

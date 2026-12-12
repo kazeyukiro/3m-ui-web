@@ -7,7 +7,7 @@
 3. 安装结束后：
    - 记录终端里一次性显示的 admin 初始密码（不会再次完整打印；遗失可执行 sudo 3m-ui reset-admin）
    - 用 systemctl status 3m-ui（或等价命令）确认服务正在运行
-   - 说明如何访问 http://服务器IP:8080/ ，并提醒首次登录必须修改密码
+   - 说明如何访问终端打印的 Panel URL（形如 http://服务器IP:8080/随机串/），并提醒首次登录必须修改密码
 4. 常用管理命令：sudo 3m-ui status | update | logs | restart | backup
 5. 参考文档：https://3m-ui.top/docs/ 与 https://github.com/kazeyukiro/3m-ui
 6. 不要重置已有的 /etc/3m-ui 与 /var/lib/3m-ui；升级优先使用 sudo 3m-ui update。
