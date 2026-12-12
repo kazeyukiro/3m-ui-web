@@ -23,7 +23,7 @@ sudo env PANEL_PORT=8080 sh install.sh --yes
 
 Environment variables must be placed before the `sh` that runs the script; setting them before `curl` on the left side of the pipe does not pass them to the installer.
 
-The default port is `8080`. Once the panel port and the ports used by the nodes are open, open `http://SERVER_IP:8080/`. Installation prints the `admin` account and a random initial password, which must be changed at first login. If the password is lost, `sudo 3m-ui reset-admin` generates a new one and invalidates existing sessions. Passwords are never written to configuration files or to the install result.
+The default port is `8080`. Once the panel port and the ports used by the nodes are open, open the `Panel URL` printed at the end of the installation. A fresh install receives a random path prefix (`server.web_path`, 32 hexadecimal characters); requesting the bare address without it returns 404, and `sudo 3m-ui status` prints the prefix again. Installation prints the `admin` account and a random initial password, which must be changed at first login. If the password is lost, `sudo 3m-ui reset-admin` generates a new one and invalidates existing sessions. Passwords are never written to configuration files or to the install result.
 
 An existing configuration is preserved when the installer is run again: accounts, passwords, ports and keys are left in place, and only program files are updated. The administrator is not reset. The port of an installed panel can be changed with `sudo 3m-ui config port 9000`.
 
@@ -227,4 +227,4 @@ At startup the panel gzip-compresses the embedded text assets once and serves th
 
 The embedded Web UI is built with **React and Ant Design**, with icons from **Lucide** (`lucide-react`, wrapped in `frontend/src/icons.tsx`). Building the panel binary runs `npm ci` or `npm install` followed by `npm run build` under `frontend/`.
 
-The overview is a grey canvas with floating cards for resources, traffic and connections, polls roughly every two seconds and separates TCP from UDP connections. Feature search is available in the sidebar on desktop and in the mobile header, with **Ctrl/Cmd+K** as a shortcut. The bundled Mihomo version is pinned in `distribution/mihomo.env` (currently **v1.19.34**).
+The overview is a grey canvas with floating cards for resources, traffic and connections, polls roughly every two seconds and separates TCP from UDP connections. Feature search is available in the sidebar on desktop and in the mobile header, with **Ctrl/Cmd+K** as a shortcut. The bundled Mihomo version is pinned in `distribution/mihomo.env` (currently **v1.19.35**).

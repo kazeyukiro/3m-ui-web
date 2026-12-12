@@ -23,7 +23,7 @@ sudo env PANEL_PORT=8080 sh install.sh --yes
 
 环境变量须置于执行脚本的 `sh` 之前；写在管道左侧的 `curl` 前面不会传递给右侧的安装程序。
 
-首次安装默认监听 `8080` 端口。放行面板与各节点实际使用的端口后，访问 `http://SERVER_IP:8080/`。安装结束时输出管理员账号 `admin` 和随机初始密码，首次登录须修改；密码遗失可执行 `sudo 3m-ui reset-admin` 生成新密码，旧登录会话随即失效。密码不会写入配置文件或安装结果文件。
+首次安装默认监听 `8080` 端口。放行面板与各节点实际使用的端口后，访问安装结束时打印的 `Panel URL`。该地址带有首次安装时随机生成的路径前缀（`server.web_path`，32 位十六进制），省略前缀访问根路径会返回 404；前缀可以用 `sudo 3m-ui status` 再次查看。安装结束时输出管理员账号 `admin` 和随机初始密码，首次登录须修改；密码遗失可执行 `sudo 3m-ui reset-admin` 生成新密码，旧登录会话随即失效。密码不会写入配置文件或安装结果文件。
 
 安装程序会保留已存在的配置文件，其中包括现有账号、密码、端口和密钥；重复运行时只更新程序文件，不会重置管理员。修改已安装面板的端口，执行 `sudo 3m-ui config port 9000`。
 
@@ -227,4 +227,4 @@ Mihomo 的版本、各架构资产名和 SHA256 固定在 `distribution/mihomo.e
 
 内嵌的 Web UI 使用 **React + Ant Design**，图标取自 **Lucide**（`lucide-react`，统一封装在 `frontend/src/icons.tsx`）。构建面板二进制时会在 `frontend/` 目录下执行 `npm ci` / `npm install` 和 `npm run build`。
 
-概览页（仪表盘）采用灰底画布与浮动卡片布局，分资源、流量、连接三组，约 **2 秒** 轮询一次，连接数据按 TCP/UDP 分开统计。功能搜索在桌面端位于侧边栏，移动端位于顶栏，快捷键为 **Ctrl/Cmd+K**。配套 Mihomo 的版本固定在 `distribution/mihomo.env` 中，当前为 **v1.19.34**。
+概览页（仪表盘）采用灰底画布与浮动卡片布局，分资源、流量、连接三组，约 **2 秒** 轮询一次，连接数据按 TCP/UDP 分开统计。功能搜索在桌面端位于侧边栏，移动端位于顶栏，快捷键为 **Ctrl/Cmd+K**。配套 Mihomo 的版本固定在 `distribution/mihomo.env` 中，当前为 **v1.19.35**。
