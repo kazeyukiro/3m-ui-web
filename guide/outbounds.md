@@ -31,7 +31,7 @@ description: 3m-ui · 服务端 Mihomo 的出站代理（proxies）
 
 ## OpenVPN
 
-OpenVPN 出站对应内核的 `openvpn` 出站，表单字段与 mihomo v1.19.35 的 `OpenVPNOption` 一致。除通用的服务器地址与端口外，配置须满足以下条件：
+OpenVPN 出站对应内核的 `openvpn` 出站。除通用的服务器地址与端口外，配置须满足以下条件：
 
 - `ca` 为必填项，且必须是内联 PEM 证书块。
 - 认证方式为以下两种之一：客户端证书 `cert` 与私钥 `key`（均为 PEM，必须同时提供），或 `username`（通常配合 `password`）。

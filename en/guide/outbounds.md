@@ -31,7 +31,7 @@ Optional booleans have three states: enabled, disabled or the Mihomo default. Cl
 
 ## OpenVPN
 
-The OpenVPN outbound maps to the core's `openvpn` outbound, and the form follows `OpenVPNOption` in mihomo v1.19.35. Beyond the common server address and port, a definition must satisfy the following rules:
+The OpenVPN outbound maps to the core's `openvpn` outbound. Beyond the common server address and port, a definition must satisfy the following rules:
 
 - `ca` is required and must be an inline PEM certificate block.
 - Authentication is either a client certificate pair (`cert` and `key`, both PEM and both required) or `username`, normally with `password`.
