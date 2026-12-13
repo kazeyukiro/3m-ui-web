@@ -24,7 +24,7 @@ The deploy target is fixed to the local panel. Each 3m-ui instance manages its o
 
 When validation fails on submit, the dialog switches to the tab containing the first invalid field and shows the message beneath it.
 
-Changing the protocol clears protocol-specific settings and applies the new protocol's defaults; for VLESS the default REALITY target `www.microsoft.com:443` is filled in again. The remark, port, bind address, enabled state, UDP switch, traffic multiplier, public host and port, SNI, client fingerprint and ALPN belong to the node and are retained.
+Changing the protocol clears protocol-specific settings and applies the new protocol's defaults; for VLESS the default REALITY target `www.un.org:443` is filled in again. The remark, port, bind address, enabled state, UDP switch, traffic multiplier, public host and port, SNI, client fingerprint and ALPN belong to the node and are retained.
 
 ## One-click node
 
