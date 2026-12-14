@@ -36,6 +36,7 @@ Full response example:
 |----------|------|
 | Enabled but unavailable | The configuration has not been applied, the core is not running, a port conflict exists, or the check failed. |
 | Applied but unknown | The panel cannot reach the core API, or the check request failed. |
+| Applied but unknown (mTLS) | The node requires a client certificate (`require-any` / `require-and-verify`) but no diagnostic client certificate and private key are configured. The reason is `client_certificate_required`, and the test client is not started. Add the diagnostic certificate under the node's Security settings and test again. |
 | Check passed | Reachability has been verified through the exported client path rather than a listening port alone. |
 
 ## Troubleshooting

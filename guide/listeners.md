@@ -51,6 +51,20 @@ ShadowQUIC 目前仅 Mihomo / Clash Meta 可以导入，结果页的客户端列
 
 批量证书接口为 `POST /api/v1/nodes/batch/certificate`。
 
+## 客户端证书认证（mTLS）与连接测试
+
+支持 TLS 客户端认证的节点可以在安全设置中填写 `client-auth-type` 与 `client-auth-cert`：
+
+- `client-auth-type`：`verify-if-given` 仅在客户端出示证书时校验；`require-any` 要求客户端出示证书；`require-and-verify` 要求出示并校验。字段是否可用取决于协议的监听字段白名单。
+- `client-auth-cert`：受信任的客户端 CA 证书，填写 PEM 内容或文件路径。
+
+面板不保存真实客户端私钥，因此连接测试需要单独的**诊断客户端证书**。在安全设置的「连接测试客户端证书（mTLS）」中填写客户端证书与私钥（PEM 内容或文件路径），二者必须同时填写或同时留空，且仅对支持 `client-auth-type` 的协议开放：
+
+- 仅用于连接测试启动的隔离 Mihomo 客户端，以出站 TLS 的 `certificate` / `private-key` 注入。
+- 仅保存在面板数据库；不会写入服务端监听配置，也不会出现在订阅、分享链接或客户端 YAML 导出中。
+- 对 `require-any` 和 `require-and-verify` 节点，未填写诊断证书时连接测试直接返回未知（`client_certificate_required`），不会误报为连接失败；`verify-if-given` 不要求诊断证书。
+- 连接测试沿用导出客户端配置的证书校验行为：面板生成的自签证书按既有规则跳过校验，其他证书由隔离客户端按系统 CA 校验。若服务端证书由私有 CA 签发，请使用测试客户端可信任的证书（例如面板自签或公共 ACME 证书）。
+
 ## 流量倍率
 
 节点表单中的 `traffic_multiplier` 字段（默认 1）决定该节点原始流量乘以倍率后计入用户配额。

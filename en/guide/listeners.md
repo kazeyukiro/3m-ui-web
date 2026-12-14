@@ -49,6 +49,20 @@ The API comprises `POST /api/v1/nodes`, `POST /api/v1/nodes/quick` and `POST /ap
 
 The batch certificate API is `POST /api/v1/nodes/batch/certificate`.
 
+## Client certificate authentication (mTLS) and connection test
+
+Nodes that support TLS client authentication can set `client-auth-type` and `client-auth-cert` in the Security settings:
+
+- `client-auth-type`: `verify-if-given` verifies a certificate only when one is presented; `require-any` demands a certificate; `require-and-verify` demands and verifies it. Availability depends on the protocol listener field allowlist.
+- `client-auth-cert`: trusted client CA certificate, given as a PEM body or file path.
+
+The panel does not keep the real client private key, so the connection test takes a separate **diagnostic client certificate**. Fill in the client certificate and private key (PEM body or file path) under "Connection test client certificate (mTLS)" in the Security settings. Both must be filled in together or both left empty, and the fields are offered only for protocols whose schema supports `client-auth-type`:
+
+- They are used only by the isolated Mihomo client started for the connection test, injected as the outbound TLS `certificate` / `private-key` pair.
+- They are stored only in the panel database; they are never written to the server listener configuration and never appear in subscriptions, share links or exported client YAML.
+- For `require-any` and `require-and-verify` nodes without a diagnostic certificate, the connection test reports unknown (`client_certificate_required`) instead of misreporting a failed connection. `verify-if-given` does not require it.
+- The test keeps the certificate verification behaviour of the exported client: panel-generated self-signed certificates skip verification, while other certificates are verified against system CAs by the isolated client. For a server certificate issued by a private CA, use a certificate the test client trusts, such as a panel self-signed or public ACME certificate.
+
 ## Traffic multiplier
 
 `traffic_multiplier`, which defaults to 1, multiplies the raw traffic on the node before it counts towards each user's quota. It is set in the node form.
