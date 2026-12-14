@@ -17,7 +17,7 @@ Common groups:
 - Subscription page
 - Certificates / SSL
 - Proxy & Geo (GeoIP / GeoSite, Cloudflare WARP, certificate and reverse-proxy templates)
-- Traffic reset
+- Traffic reset and history retention, including the retention period and global history cleanup; see [Traffic history and live rates](./traffic-history)
 - System ops (panel restart, panel updates, tunnel health watchdog)
 - About
 

@@ -43,6 +43,7 @@ The page is a mobile-first single-page design that remains fully readable withou
 | Quick row | **Copy V2Ray / Base64 link** and **Copy link**, the latter copying the subscription URL. |
 | Account summary | The traffic bar, remaining traffic, expiry, upload and download totals, the IP limit and the days left. |
 | Nodes | A coloured protocol badge, the node name, protocol and security metadata such as `gRPC · TLS`, copy and raw-URI controls for each node, and a control that copies all of them. |
+| Traffic trend | A collapsible traffic history card with `1h`, `24h`, `7d`, `30d` ranges and interval selection; see [Traffic history and live rates](./traffic-history). |
 
 The CSP header is issued per response with sha256 hashes for the inline scripts and without `unsafe-inline`, so the single-file template continues to work for both the built-in page and a custom theme.
 
@@ -99,4 +100,4 @@ The following items under **Settings → Subscription page** affect the informat
 
 ### Custom templates
 
-The built-in ViewModel only adds fields: every existing field is preserved, and the fields of the new page, such as node name and protocol metadata, notices, deep links and days remaining, are additions, so older custom templates continue to render unchanged.
+The built-in ViewModel only adds fields: every existing field is preserved, and the fields of the new page, such as node name and protocol metadata, notices, deep links, days remaining and the history endpoint `HistoryURL`, are additions, so older custom templates continue to render unchanged. `HistoryURL` already carries the current user's subscription token, so a template can request it directly; the response structure matches the panel history endpoint, as described in [Traffic history and live rates](./traffic-history).

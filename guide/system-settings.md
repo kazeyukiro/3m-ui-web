@@ -17,7 +17,7 @@ description: 3m-ui · 系统设置
 - 订阅页。
 - 证书 / SSL。
 - 反代与 Geo：GeoIP / GeoSite、Cloudflare WARP、证书与反代模板。
-- 流量重置。
+- 流量重置与历史保留：全局流量重置、历史保留天数与清除全部流量历史，见 [流量历史与实时速率](./traffic-history)。
 - 系统操作：重启面板、面板更新、隧道健康自愈。
 - 关于。
 

@@ -24,6 +24,10 @@ The corresponding API is `POST /api/v1/users/quick` with a body of `{ "username"
 | `ip_limit` | `0` means unlimited concurrent source IPs. When set, the panel polls Mihomo connections about every **5 seconds** and closes connections from excess IPs; handshakes are not blocked. |
 | `sub_pull_limit` | `0` means unlimited. This is the maximum number of successful subscription downloads over a **rolling 24 hours**; requests beyond it return **429**. |
 
+### Live rates and history
+
+The **Traffic** page shows upload and download rates per user in bytes per second, and the dashboard provides a history chart with selectable ranges and intervals. Records are stored in the `traffic_records` table, can be queried by time range and purged, and purging leaves used traffic and quotas unchanged. Parameters, endpoints and retention are covered in [Traffic history and live rates](./traffic-history).
+
 ### Per-node traffic & multiplier
 
 Each node carries a traffic multiplier, which defaults to 1. Raw bytes on that node multiplied by the multiplier are added to the user's `traffic_used`.
