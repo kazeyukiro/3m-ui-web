@@ -13,7 +13,8 @@ journalctl -u 3m-ui -n 100 --no-pager
 ## Common symptoms
 
 - The panel port should be listening and not blocked by a firewall.
-- After a password change the new password is required; session tokens rotate with `session_version` and may force another login.
+- After a password change the new password is required. Changing the password, enabling or disabling TOTP and running `reset-admin` all rotate `session_version`, so old sessions on other devices fail with `401` and need a fresh login.
+- If the browser keeps asking for a login after upgrading: older builds kept the session in `sessionStorage`, while the new build uses an `HttpOnly` cookie only; signing in once resolves it.
 - Mihomo configuration validation errors surface when listeners are applied. The offending fields have to be corrected and the configuration applied again.
 - A network error during a create or delete, with the list already updated, is expected: the panel writes to the database first and applies Mihomo in the background. Refreshing the list after a second or two shows the final state, and the save has not failed.
 - A full disk usually comes from install snapshots accumulating in `/var/lib/3m-ui/backups`. They are pruned from **Settings → Security & backup**, or through `POST /system/backups/cleanup`; see [Backup & restore](./backup-restore).

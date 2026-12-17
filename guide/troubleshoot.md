@@ -13,7 +13,8 @@ journalctl -u 3m-ui -n 100 --no-pager
 ## 常见症状
 
 - 确认面板端口处于监听状态，且未被防火墙拦截。
-- 修改密码后使用新密码登录。会话可能因 `session_version` 变化而失效，需要重新登录。
+- 修改密码后使用新密码登录。修改密码、启用或停用 TOTP、执行 `reset-admin` 都会轮换 `session_version`，其他设备上的旧会话因 `401` 失效，需要重新登录。
+- 从旧版本升级后浏览器反复要求登录：旧版本把会话存放在 `sessionStorage`，新版本只使用 `HttpOnly` Cookie，重新登录一次即可恢复。
 - 应用 listener 时提示 Mihomo 配置校验错误：修正字段后重新应用。
 - 创建或删除节点时提示网络错误，但列表已经变化：面板先写数据库，再在后台应用 Mihomo 配置，刷新列表并等待 1–2 秒即可。这属于预期行为，不是保存失败。
 - 磁盘已满或 `/var/lib/3m-ui/backups` 过大：安装快照会持续累积，可在 **系统设置 → 安全与备份** 中处理，或调用 `POST /system/backups/cleanup`，详见 [备份与恢复](./backup-restore)。

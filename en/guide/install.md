@@ -25,7 +25,7 @@ Environment variables must be placed before the `sh` that runs the script; setti
 
 The default port is `8080`. Once the panel port and the ports used by the nodes are open, open the `Panel URL` printed at the end of the installation. A fresh install receives a random path prefix (`server.web_path`, 32 hexadecimal characters); requesting the bare address without it returns 404, and `sudo 3m-ui status` prints the prefix again. Installation prints the `admin` account and a random initial password, which must be changed at first login. If the password is lost, `sudo 3m-ui reset-admin` generates a new one and invalidates existing sessions. Passwords are never written to configuration files or to the install result.
 
-An existing configuration is preserved when the installer is run again: accounts, passwords, ports and keys are left in place, and only program files are updated. The administrator is not reset. The port of an installed panel can be changed with `sudo 3m-ui config port 9000`.
+An existing configuration is preserved when the installer is run again: accounts, passwords, ports and keys are left in place, and only program files are updated. The administrator is not reset. The port of an installed panel can be changed with `sudo 3m-ui config port 9000`; once panel SSL is enabled, the actual listener ports are controlled by the SSL settings and must be adjusted in the panel.
 
 When migrating from an older install script, run the one-line install above once so that the snapshot and restore flows match this document. Older `3m-ui update` builds do not provide the backup guarantees described here.
 

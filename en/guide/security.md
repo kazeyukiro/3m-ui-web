@@ -11,6 +11,21 @@ description: 3m-ui · Security
 - The panel hides its entry point behind a **random path (web_path)**, so the bare domain returns 404 (see [Panel config](./panel-config)).
 - SSH and `reset-admin` / `reset-config` remain available as rescue options.
 
+## Sessions and login
+
+- Browser sessions use the `3m_ui_session` cookie with `HttpOnly` and `SameSite=Lax` (`Secure` over HTTPS); the token is no longer written to `sessionStorage` or `localStorage`.
+- Cookie-authenticated state-changing requests from the browser must carry the `X-3m-UI-Client: web` header as a CSRF guard; API clients can still use `Authorization: Bearer <token>`.
+- When HTTPS is terminated by a reverse proxy, pass `X-Forwarded-Proto: https` so that the panel marks the cookie `Secure`.
+- Failed logins are limited to 8 per 15 minutes and password changes to 3 per 15 minutes per client IP.
+- Changing the password, enabling or disabling TOTP and running `3m-ui reset-admin` all increment `session_version`, immediately invalidating old sessions on other devices; password changes and TOTP toggles rotate a fresh cookie for the current browser.
+- `POST /api/v1/auth/logout` only clears the cookie. The JWT is stateless; to invalidate every session, change the password, run `reset-admin` or replace `jwt.secret`.
+
+## Secrets and credentials
+
+- First initialisation generates a separate JWT secret and credential key (32-byte hex each).
+- Remote API tokens saved for Cluster nodes are encrypted with the credential key before being stored in the database (`enc:v1:` prefix); legacy plaintext rows are migrated in place at startup. After changing the credential key, saved remote tokens cannot be decrypted and the remote panel has to be logged in again.
+- Backup snapshots include the configuration, keys, database and certificates, and should be treated as confidential.
+
 ## GitHub OAuth
 
 GitHub can optionally be used for panel login, configured under **Settings → Security & backup → GitHub OAuth**.

@@ -13,7 +13,9 @@ The listen port is changed through the `3m-ui` menu entry **Change panel port**,
 systemctl restart 3m-ui
 ```
 
-`public_url` is the base for subscription links and some callbacks; it is set under **System settings**, for example `https://panel.example.com`.
+Once panel SSL is enabled, `server.port` is only the HTTP fallback port and the actual listeners are controlled by the panel's SSL settings: the menu refuses to change the port directly, and `3m-ui config port` does not move the real listeners either. Adjust them under **Settings → SSL** in the panel, or disable SSL first and then change the HTTP port.
+
+`public_url` is the base for subscription links and some callbacks; it is set under **System settings**, for example `https://panel.example.com`. When set through the SSH menu the value is validated: it must start with `http://` or `https://` and include a host, may carry a port and path, and rejects whitespace, quotes, backslashes, `?`, `#` and userinfo.
 
 ## Hidden panel path (web_path)
 

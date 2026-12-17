@@ -7,13 +7,18 @@ description: 3m-ui · API 与鉴权
 
 ## 接口与鉴权
 
-HTTP API 的前缀为 `/api/v1`。登录接口返回 JWT Bearer token，受保护的路由要求请求头携带 `Authorization: Bearer <token>`。
+HTTP API 的前缀为 `/api/v1`，支持两种会话方式：
+
+- **浏览器（内置 Web UI）**：`POST /api/v1/auth/login` 成功后，服务端把会话 JWT 写入名为 `3m_ui_session` 的 Cookie（`HttpOnly`、`SameSite=Lax`、`Path=/`；HTTPS 或带 `X-Forwarded-Proto: https` 时加 `Secure`，有效期 24 小时）。Web UI 在所有请求上携带 `X-3m-UI-Client: web`，登录响应中不再返回 `token`。使用 Cookie 鉴权的写请求（`POST` / `PUT` / `PATCH` / `DELETE`）必须带 `X-3m-UI-Client: web`，否则返回 `403 missing web client header`，用于防御 CSRF；`GET` / `HEAD` / `OPTIONS` 不受此限制。页面启动时调用 `GET /api/v1/auth/me` 恢复会话；退出登录调用 `POST /api/v1/auth/logout` 清除 Cookie。
+- **API 客户端（脚本、多机节点等）**：`POST /api/v1/auth/login` 不带 `X-3m-UI-Client: web` 时，响应体仍包含 `token`；受保护路由携带 `Authorization: Bearer <token>` 即可，不需要该自定义头。
+
+JWT 为无状态令牌，登出只清除 Cookie，不会在服务端吊销令牌。修改密码、启用或停用 TOTP、执行 `3m-ui reset-admin` 都会递增 `session_version`，此前签发的所有会话随即失效（`401`）；修改密码与 TOTP 操作会为当前请求签发新会话（浏览器写入新 Cookie，API 客户端在响应体返回新 `token`）。
 
 设置 `must_change_password` 后，改密完成之前只允许访问改密接口和少量鉴权路由。
 
 ### OpenAPI
 
-机器可读的规格文件位于 `GET /api/v1/openapi.yaml`，多数安装需要携带 JWT。
+机器可读的规格文件位于 `GET /api/v1/openapi.yaml`，管理员路由需要携带 JWT（浏览器 Cookie 或 `Authorization: Bearer`）。
 
 ### 节点与用户 —— 内核异步应用
 
@@ -46,4 +51,4 @@ CPU 数值为短时增量，间隔后的首次采样可能接近 0。完整规�
 
 ## GitHub OAuth
 
-启用后，`GET /api/v1/auth/oauth/github/start` 会跳转到 GitHub，回调签发的 JWT 与密码登录相同，浏览器随后回到 `/login?oauth_token=...`。管理员配置接口为 `GET/PUT /api/v1/auth/oauth/github/settings`。
+启用后，`GET /api/v1/auth/oauth/github/start` 会跳转到 GitHub。回调不再把 JWT 放进 URL：验证通过后跳转到 `/login?oauth_code=<一次性代码>`（90 秒内有效，只能兑换一次），Web UI 随即调用 `POST /api/v1/auth/oauth/github/exchange`（请求体 `{"code":"..."}`）兑换会话，服务端写入 `3m_ui_session` Cookie；非 Web 客户端调用该接口时，响应体包含 `token`。兑换成功返回 `username` 与 `must_change_password`，失败跳转 `/login?oauth_error=...`。管理员配置接口为 `GET/PUT /api/v1/auth/oauth/github/settings`。

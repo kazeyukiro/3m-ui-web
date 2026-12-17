@@ -36,8 +36,11 @@ title: GitHub OAuth
 |------|------|------|
 | GET | `/api/v1/auth/oauth/github` | 公开接口，返回是否启用 |
 | GET | `/api/v1/auth/oauth/github/start` | 跳转 GitHub 授权 |
-| GET | `/api/v1/auth/oauth/github/callback` | 回调；成功跳转 `/login?oauth_token=...`，失败跳转 `/login?oauth_error=...` |
+| GET | `/api/v1/auth/oauth/github/callback` | 回调；成功跳转 `/login?oauth_code=...`，失败跳转 `/login?oauth_error=...` |
+| POST | `/api/v1/auth/oauth/github/exchange` | 用 `{"code":"..."}` 兑换一次性登录代码；写入 `HttpOnly` 会话 Cookie，非 Web 客户端同时返回 `token` |
 | GET/PUT | `/api/v1/auth/oauth/github/settings` | 管理员读写配置 |
+
+回调只把一次性代码交给页面，JWT 不会出现在跳转 URL、代理访问日志或浏览器历史中；代码 90 秒内有效且只能兑换一次，过期后需重新发起 GitHub 登录。
 
 ::: warning 注意事项
 - OAuth 可以随时关闭，回退到密码登录（可选配合 TOTP）。

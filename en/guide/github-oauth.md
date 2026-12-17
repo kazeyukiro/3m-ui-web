@@ -36,8 +36,11 @@ GitHub OAuth can optionally be used for admin panel login. Password login and TO
 |--------|------|-------------|
 | GET | `/api/v1/auth/oauth/github` | Public: whether OAuth is enabled |
 | GET | `/api/v1/auth/oauth/github/start` | Redirect to GitHub authorization |
-| GET | `/api/v1/auth/oauth/github/callback` | Callback; success redirects to `/login?oauth_token=...`, failure to `/login?oauth_error=...` |
+| GET | `/api/v1/auth/oauth/github/callback` | Callback; success redirects to `/login?oauth_code=...`, failure to `/login?oauth_error=...` |
+| POST | `/api/v1/auth/oauth/github/exchange` | Redeems the one-time login code with `{"code":"..."}`; sets the `HttpOnly` session cookie and returns `token` to non-web clients |
 | GET/PUT | `/api/v1/auth/oauth/github/settings` | Admin read/write of the configuration |
+
+The callback hands only a one-time code to the page, so the JWT never appears in the redirect URL, proxy access logs or browser history. The code is valid for 90 seconds and can be redeemed once; after expiry the GitHub login has to be started again.
 
 ::: warning Notes
 - OAuth can be disabled at any time to fall back to password login with optional TOTP.

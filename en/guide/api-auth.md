@@ -7,13 +7,18 @@ description: 3m-ui · API & auth
 
 ## API & authentication
 
-The HTTP API is served under `/api/v1`. Login returns a JWT bearer token, and protected routes require an `Authorization: Bearer <token>` header.
+The HTTP API is served under `/api/v1` and supports two kinds of session:
+
+- **Browser (bundled Web UI)**: after `POST /api/v1/auth/login` succeeds, the session JWT is written to a cookie named `3m_ui_session` (`HttpOnly`, `SameSite=Lax`, `Path=/`; `Secure` over HTTPS or when `X-Forwarded-Proto: https` is present, valid for 24 hours). The Web UI sends `X-3m-UI-Client: web` on every request, and the login response no longer includes `token`. Cookie-authenticated state-changing requests (`POST` / `PUT` / `PATCH` / `DELETE`) must carry `X-3m-UI-Client: web`, otherwise the server answers `403 missing web client header` as a CSRF guard; `GET` / `HEAD` / `OPTIONS` are exempt. On boot the page restores the session with `GET /api/v1/auth/me`; signing out calls `POST /api/v1/auth/logout` to clear the cookie.
+- **API clients (scripts, cluster remotes, and so on)**: `POST /api/v1/auth/login` without `X-3m-UI-Client: web` still returns `token` in the response body; protected routes accept `Authorization: Bearer <token>` and do not need the custom header.
+
+The JWT is stateless, so logout only clears the cookie and does not revoke the token on the server. Changing the password, enabling or disabling TOTP and running `3m-ui reset-admin` each increment `session_version`, which invalidates every previously issued session (`401`); password and TOTP operations also issue a fresh session for the current request (a new cookie for browsers, a new `token` in the response body for API clients).
 
 While `must_change_password` is set, only the password change route and a limited set of authentication routes are available.
 
 ### OpenAPI
 
-The machine-readable specification is served at `GET /api/v1/openapi.yaml`, which requires a JWT on most installations.
+The machine-readable specification is served at `GET /api/v1/openapi.yaml`; admin routes require a JWT, either via the browser cookie or `Authorization: Bearer`.
 
 ### Listeners and users: asynchronous core apply
 
@@ -44,4 +49,4 @@ Configuration details, probe criteria and restart behaviour are described in [Tu
 
 ## GitHub OAuth
 
-When OAuth is enabled, `GET /api/v1/auth/oauth/github/start` redirects to GitHub, and the callback issues the same JWT as password login, with the browser redirected to `/login?oauth_token=...`. The admin settings are available at `GET/PUT /api/v1/auth/oauth/github/settings`.
+When OAuth is enabled, `GET /api/v1/auth/oauth/github/start` redirects to GitHub. The callback no longer puts the JWT in the URL: on success it redirects to `/login?oauth_code=<one-time code>` (valid for 90 seconds and redeemable once), and the Web UI immediately calls `POST /api/v1/auth/oauth/github/exchange` with `{"code":"..."}` to redeem the session, at which point the server sets the `3m_ui_session` cookie. For non-web clients the exchange response includes `token`. A successful exchange returns `username` and `must_change_password`; failures redirect to `/login?oauth_error=...`. The admin settings are available at `GET/PUT /api/v1/auth/oauth/github/settings`.

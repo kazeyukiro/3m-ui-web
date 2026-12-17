@@ -22,7 +22,7 @@ The menu is a numbered text interface: a number is entered and confirmed with En
 | 2 | Update to latest | 16 | Reset-config (SSH rescue) |
 | 3 | Update to version | 17 | Healthcheck |
 | 4 | Status | 18 | BBR |
-| 5 | Start | 19 | Update Geo |
+| 5 | Start | 19 | Geo update info |
 | 6 | Restart | 20 | Firewall hint |
 | 7 | Stop | 21 | **SSL certificate helper (acme.sh)** |
 | 8 | Enable / Disable autostart | 22 | Backup |
@@ -32,6 +32,15 @@ The menu is a numbered text interface: a number is entered and confirmed with En
 | 12 | Change port | `0` | Exit |
 | 13 | Set public_url | | |
 | 14 | Paths / subscription port | | |
+
+Menus 2 and 3 ask for confirmation before updating (default no). Menus 5, 6 and 7 report success or failure explicitly after starting, restarting or stopping the service instead of returning silently. Menu 19, **Geo update info**, only points to the Geo database update entry under Settings → Proxy & Geo; the script does not download or update files itself.
+
+## Access info, ports and address validation
+
+- Menu 11, **Access info**, reads the effective SSL settings from the panel database: with SSL enabled it shows the HTTPS listener, the ACME/HTTP listener and the domain, notes that the real listeners are controlled by the panel's SSL settings, and generates an HTTPS access example from the SSL domain when `public_url` is unset.
+- With panel SSL enabled, menu 12, **Change port**, refuses the change: `server.port` is only the HTTP fallback port at that point and editing it does not move the real listeners. Adjust them under Settings → SSL in the panel, or disable SSL first and then change the HTTP port.
+- Menu 13 validates `public_url` before writing: it must start with `http://` or `https://` and include a host, may carry a port (1–65535) and path, and rejects whitespace, quotes, backslashes, `?`, `#` and userinfo.
+- Menu 14 accepts only an empty value, an IP address or a hostname for `listen`; IPv6 must be a bare address without brackets, and ports, schemes or whitespace are rejected.
 
 ## SSL certificate helper (acme.sh)
 
@@ -150,7 +159,7 @@ acme.sh stores ECC certificates under `<domain>_ecc`, and the menu adds `--ecc` 
 
 ### Showing certificate details
 
-Menu 5 prints the subject, the issuer and the validity window, and warns when the certificate expires within 30 days. The file is read with `openssl x509`, and a missing openssl binary is reported. The menu then offers the certificate material itself:
+Menu 5 prints the subject, the issuer and the validity window, and warns when the certificate expires within 30 days. The file is read with `openssl x509`, and a missing openssl binary is reported. If the certificate has been deployed to `/etc/3m-ui/certs/`, viewing it does not require acme.sh to be installed; the acme.sh store is only consulted when the panel copy is missing. The menu then offers the certificate material itself:
 
 | Option | Notes |
 |--------|-------|
@@ -164,14 +173,14 @@ The private key is looked up in the order in which acme.sh stores it: first the 
 
 ### Install source
 
-The first install asks where to fetch acme.sh from:
+The first install asks for an email and then where to fetch acme.sh from; going back at the source picker cancels immediately without claiming an installation has started:
 
 | Option | Notes |
 |--------|-------|
 | Official `get.acme.sh` | The default when the network works. |
 | Gitee mirror | **Recommended for servers in mainland China**, since the GitHub archive often times out; acme.sh itself prints its Install-in-China hint. |
 
-When acme.sh is already installed, the menu upgrades it without asking.
+When acme.sh is already installed, the menu upgrades it directly (`--upgrade`) without asking for an email or a source.
 
 ### Automatic renewal
 
@@ -201,7 +210,7 @@ The menu uses two separate string tables, Chinese and English, rather than a sin
 THREE_M_UI_LANG=en 3m-ui
 ```
 
-The order of precedence is the environment variable, then the saved setting, then automatic detection from the locale. The setting is stored in `/etc/3m-ui/menu.conf` and is never written to `config.yaml`, which belongs to the panel binary.
+The order of precedence is the environment variable, then the saved setting, then automatic detection from the locale. `THREE_M_UI_LANG=auto` or `3m-ui lang auto` ignores the saved setting and re-detects from `LC_ALL`, `LC_MESSAGES` and `LANG`: `zh*` selects Chinese, `en*` selects English, and an unset or unrecognised locale falls back to Chinese. The setting is stored in `/etc/3m-ui/menu.conf` and is never written to `config.yaml`, which belongs to the panel binary.
 
 ## Non-interactive commands
 

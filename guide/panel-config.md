@@ -13,7 +13,9 @@ description: 3m-ui · 面板配置
 systemctl restart 3m-ui
 ```
 
-公网 URL（`public_url`）用于拼接订阅链接和部分回调地址，在「系统设置 → 面板 / 外观」中填写，例如 `https://panel.example.com`。
+启用面板 SSL 后，`server.port` 只是 HTTP 回退端口，实际监听端口由面板 SSL 设置控制：菜单会拒绝直接修改端口，`3m-ui config port` 也不会改变实际监听。此时请在面板「系统设置 → SSL」中调整，或先在面板关闭 SSL 再修改 HTTP 端口。
+
+公网 URL（`public_url`）用于拼接订阅链接和部分回调地址，在「系统设置 → 面板 / 外观」中填写，例如 `https://panel.example.com`。通过 SSH 菜单设置时会校验格式：必须以 `http://` 或 `https://` 开头并包含主机名，可带端口与路径，不接受空白、引号、反斜杠、`?`、`#` 或 userinfo。
 
 ## 面板随机路径（web_path）隐藏入口
 

@@ -14,7 +14,7 @@ Remote 3m-ui panels can be registered, health-checked and merged into a user's s
 
 ## Full workflow
 
-1. Register the remote on the Cluster page under **Add node**, entering the panel URL. **Login** then signs in with the remote admin account and obtains a JWT, which both sync and push depend on; the login has to be repeated whenever an operation answers 401.
+1. Register the remote on the Cluster page under **Add node**, entering the panel URL. **Login** then signs in with the remote admin account and obtains a JWT, which both sync and push depend on; the login has to be repeated whenever an operation answers 401. The token is stored in the database encrypted with the local credential key (`enc:v1:` prefix), never in plaintext and never echoed by list endpoints; legacy plaintext tokens are encrypted in place on the first startup after upgrading.
 2. **Sync nodes** caches the remote listeners locally as mirrors, together with their share links and client YAML.
 3. On the Users page, select a user and open **Bind nodes**. The lower part of the dialog, **Remote cluster nodes**, is a multi-select of mirrors; the mirrors to distribute are chosen there and saved.
 4. The subscription link of that user then carries both local listeners and mirrored remote nodes.
@@ -39,6 +39,7 @@ Mirrored node names carry an `R<remote-id>-` prefix, which keeps them distinct f
 
 ::: warning Notes on using Cluster
 - Remotes should use HTTPS and API tokens with restricted scope.
+- Saved remote tokens are encrypted with the local credential key; changing that key requires logging in to the remotes again. Backup snapshots contain the key and should be kept confidential.
 - Health checks skip unreachable remotes, so a single outage does not empty an entire subscription.
 - The port and name conflict policy should be confirmed before a push, so that existing remote nodes are not overwritten.
 - Mirrors marked "remote off" in the binding dialog are excluded from subscriptions until the parent remote is enabled again.
