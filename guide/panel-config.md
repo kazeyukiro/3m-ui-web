@@ -28,7 +28,8 @@ systemctl restart 3m-ui
 **查看路径**：管理命令会给出包含 IP、端口和随机路径的完整访问地址：
 
 ```bash
-3m-ui status        # Panel URL: http://<服务器IP>:8080/<随机路径>/
+# 面板地址可在首次安装输出或 3m-ui 菜单的「访问信息」中查看
+3m-ui status        # 服务状态与版本
 3m-ui config show   # 查看完整配置（含 server.web_path）
 ```
 

@@ -23,7 +23,7 @@ sudo env PANEL_PORT=8080 sh install.sh --yes
 
 Environment variables must be placed before the `sh` that runs the script; setting them before `curl` on the left side of the pipe does not pass them to the installer.
 
-The default port is `8080`. Once the panel port and the ports used by the nodes are open, open the `Panel URL` printed at the end of the installation. A fresh install receives a random path prefix (`server.web_path`, 32 hexadecimal characters); requesting the bare address without it returns 404, and `sudo 3m-ui status` prints the prefix again. Installation prints the `admin` account and a random initial password, which must be changed at first login. If the password is lost, `sudo 3m-ui reset-admin` generates a new one and invalidates existing sessions. Passwords are never written to configuration files or to the install result.
+The default port is `8080`. Once the panel port and the ports used by the nodes are open, open the `Panel URL` printed at the end of the installation. A fresh install receives a random path prefix (`server.web_path`, 32 hexadecimal characters); requesting the bare address without it returns 404, and **Access info** in the `sudo 3m-ui` menu prints the prefix again. Installation prints the `admin` account and a random initial password, which must be changed at first login. If the password is lost, `sudo 3m-ui reset-admin` generates a new one and invalidates existing sessions. Passwords are never written to configuration files or to the install result.
 
 An existing configuration is preserved when the installer is run again: accounts, passwords, ports and keys are left in place, and only program files are updated. The administrator is not reset. The port of an installed panel can be changed with `sudo 3m-ui config port 9000`; once panel SSL is enabled, the actual listener ports are controlled by the SSL settings and must be adjusted in the panel.
 
@@ -31,7 +31,7 @@ When migrating from an older install script, run the one-line install above once
 
 ### AI prompt install
 
-Paste the prompt into an assistant such as ChatGPT, Claude or Cursor, and add the operating system (Ubuntu 22.04, for example) together with whether root SSH access is available. The assistant should only help run the official script and must not rewrite it into commands of unknown origin. The full prompts and usage notes are on the [AI install prompt](./ai-install-prompt) page.
+Paste the whole prompt into ChatGPT, Claude or Cursor; the assistant runs read-only checks first, installs only after you confirm, and if it cannot run commands directly it sends them one at a time. The assistant should only help run the official script and must not rewrite it into commands of unknown origin. The full prompts and usage notes are on the [AI install prompt](./ai-install-prompt) page.
 
 Rather than copying a long block by hand, the plain-text prompt can be piped into the clipboard:
 

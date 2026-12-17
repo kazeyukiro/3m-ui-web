@@ -28,7 +28,8 @@ So that internet-wide scans are less likely to find the panel, the first install
 The management command prints the full access URL, including IP, port and random path:
 
 ```bash
-3m-ui status        # Panel URL: http://<server-ip>:8080/<random>/
+# The panel address is printed on first install or under Access info in the 3m-ui menu
+3m-ui status        # Service status and version
 3m-ui config show   # full config, including server.web_path
 ```
 
