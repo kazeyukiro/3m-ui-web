@@ -89,6 +89,8 @@ description: 3m-ui · SSH 管理菜单（acme.sh 证书 / 语言切换 / 命令�
 
 选择「返回」会沿用 acme.sh 当前的默认 CA，v3 起为 ZeroSSL。IP 证书是例外，菜单会固定使用 Let's Encrypt。
 
+ZeroSSL 要求 ACME 账户先绑定邮箱。首次选择 ZeroSSL 且账户还没有邮箱时，菜单会提示输入邮箱并自动执行 `acme.sh --register-account --server zerossl`，注册成功后再继续申请证书；已经保存过邮箱的账户不会重复询问。
+
 > Buypass 已于 2025-10-31 终止证书服务，ACME 端点不再可用，菜单已移除该选项。仍在使用旧证书的用户，请改用上表中的 CA 重新签发。
 
 ### 验证方式

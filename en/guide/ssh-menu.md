@@ -89,6 +89,8 @@ Issuing a certificate, menu 2, asks for the CA first:
 
 Going back keeps the CA that acme.sh defaults to, ZeroSSL since v3. IP certificates are the exception, since the menu fixes the CA to Let's Encrypt.
 
+ZeroSSL requires an email on the ACME account. On the first ZeroSSL issuance without a saved email, the menu prompts for one and runs `acme.sh --register-account --server zerossl` before continuing; accounts that already have an email are not asked again.
+
 > Buypass ended its certificate service on 2025-10-31, and its ACME endpoint no longer works, so the option has been removed. A Buypass certificate should be reissued from one of the CAs above.
 
 ### Validation methods
