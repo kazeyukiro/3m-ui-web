@@ -26,7 +26,7 @@ The corresponding API is `POST /api/v1/users/quick` with a body of `{ "username"
 
 ### Live rates and history
 
-The **Traffic** page shows upload and download rates per user in bytes per second, and the dashboard provides a history chart with selectable ranges and intervals. Records are stored in the `traffic_records` table, can be queried by time range and purged, and purging leaves used traffic and quotas unchanged. Parameters, endpoints and retention are covered in [Traffic history and live rates](./traffic-history).
+The **Traffic** page shows upload and download rates per user in bytes per second and provides a history chart at the top of the page with selectable ranges and intervals. Records are stored in the `traffic_records` table, can be queried by time range and purged, and purging leaves used traffic and quotas unchanged. Parameters, endpoints and retention are covered in [Traffic history and live rates](./traffic-history).
 
 ### Per-node traffic & multiplier
 

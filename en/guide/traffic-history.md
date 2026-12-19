@@ -11,8 +11,8 @@ History and account usage are maintained separately. Purging history deletes row
 
 ## Where it appears
 
-- **Dashboard → Traffic history**: select a user to see upload and download curves. Ranges are `1h`, `6h`, `24h`, `7d` and `30d`; the aggregation interval can be automatic or any value allowed for the selected range. On first load the user with the highest used traffic is selected.
-- **Traffic**: the user table has upload rate and download rate columns in bytes per second. **Clear history** on a row removes that user's records only.
+- **Traffic → Traffic history**: at the top of the Traffic page, select a user to see upload and download curves. Ranges are `1h`, `6h`, `24h`, `7d` and `30d`; the aggregation interval can be automatic or any value allowed for the selected range. On first load the user with the highest used traffic is selected. The chart refreshes automatically after history is cleared.
+- **Traffic → Traffic by user**: the user table has upload rate and download rate columns in bytes per second. **Clear history** on a row removes that user's records only.
 - **Settings → Traffic reset**: in addition to the monthly reset day, provides **History retention (days)** and **Clear all traffic history**. A retention value of `0` keeps history indefinitely, and the maximum is `3650` days.
 - **Subscription information page**: the built-in page adds a collapsible **Traffic trend** card below the account summary, offering `1h`, `24h`, `7d` and `30d` with the same interval choices as the panel. Custom templates can read the `HistoryURL` field of the ViewModel and query the history endpoint directly.
 
