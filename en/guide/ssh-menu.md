@@ -68,6 +68,9 @@ Certificates are written to `/etc/3m-ui/certs/` as `<domain>.key` and `<domain>.
 
 Both 3m-ui and acme.sh are licensed under **GPL-3.0**, and 3m-ui nevertheless does not bundle acme.sh source. The menu drives an independently installed acme.sh on the host, by default `~/.acme.sh/acme.sh`, and can install it on demand. acme.sh can therefore be upgraded on its own, and the licences and copyright holders of the two projects stay independent.
 
+
+If `crontab` / `fcrontab` is unavailable, acme.sh refuses to install by default because it cannot register auto-renewal. The menu explains this and asks for confirmation, then proceeds with `--force` and warns afterwards that certificates will not renew automatically; add your own scheduled job to run `acme.sh --cron` daily. Both the official source and the Gitee mirror behave the same way.
+
 HTTPS for the panel itself continues to use the built-in ACME under Settings → Certificates / SSL. The integration mainly serves certificates for nodes or a reverse proxy.
 
 ### Choosing a certificate authority (CA)
