@@ -26,7 +26,7 @@ On a fresh install DNS is disabled: the Enable DNS switch remains at its default
 
 DNS has to be enabled explicitly when `fake-ip`, `nameserver-policy`, `fallback` or `respect-rules` are relied on, for example for domain-based routing or per-domain resolvers. WARP domain routing and global routing are unaffected; see [How it interacts with other configuration](#how-it-interacts-with-other-configuration).
 
-The form is first shown with DNS off, in `fake-ip` mode, listening on `0.0.0.0:1053` and using `119.29.29.29` and `223.5.5.5`. Any field left empty falls back to the core default.
+The form is first shown with DNS off, in `fake-ip` mode, listening on `0.0.0.0:1053`, with `quic://unfiltered.adguard-dns.com`, `https://cloudflare-dns.com/dns-query`, `tls://8.8.8.8` and `9.9.9.10` as the primary nameservers. Any field left empty falls back to the core default.
 
 ## Fields
 

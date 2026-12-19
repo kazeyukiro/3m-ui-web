@@ -26,7 +26,7 @@ description: 3m-ui · 服务端 Mihomo 内核的 DNS 控制
 
 需要 `fake-ip`、`nameserver-policy`、`fallback`、`respect-rules` 等能力时（例如依赖域名分流、需要指定解析服务器的规则），应手动打开开关并按需填写。已经启用 **WARP 域名分流或全局分流** 的环境不受影响，详见下文「与其他配置的关系」。
 
-首次打开表单时的默认值为：关闭、`fake-ip`、`0.0.0.0:1053`、`119.29.29.29` 和 `223.5.5.5`。留空的字段一律使用内核默认值。
+首次打开表单时的默认值为：关闭、`fake-ip`、`0.0.0.0:1053`，主要解析服务器为 `quic://unfiltered.adguard-dns.com`、`https://cloudflare-dns.com/dns-query`、`tls://8.8.8.8` 和 `9.9.9.10`。留空的字段一律使用内核默认值。
 
 ## 字段
 
