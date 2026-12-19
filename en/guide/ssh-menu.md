@@ -50,7 +50,7 @@ Menu **21** drives [acme.sh](https://github.com/acmesh-official/acme.sh) for iss
 |---|--------|
 | 1 | Install / update acme.sh |
 | 2 | **Issue a certificate** (a validation method is chosen first, see below) |
-| 3 | Install certificate into 3m-ui and reload the panel |
+| 3 | Deploy certificate files to `/etc/3m-ui/certs/` and reload the panel |
 | 4 | List certificates |
 | 5 | **Show certificate details** |
 | 6 | Renew one domain |
@@ -137,7 +137,7 @@ During issuance the menu asks for the following optional values, each of which i
 
 | Option | Flag | Notes |
 |--------|------|-------|
-| Staging server | `--staging` | Uses the test endpoint of the CA, which does not count against rate limits. |
+| Staging server | Switches the test endpoint | Selecting it switches the server to the matching staging endpoint (Let's Encrypt or Google); CAs without a staging endpoint are refused so a production certificate is never issued by mistake. |
 | Key length | `-k` | `2048` / `3072` / `4096` / `8192` / `ec-384` / `ec-521`; `ec-256` warns first and asks for confirmation |
 | DNS propagation wait | `--dnssleep` | Additional seconds to wait; acme.sh already polls through DoH by default. |
 | Renew-before days | `--days` | Defaults to 30, and to 3 for IP certificates. A negative value counts back from notAfter. |
@@ -158,8 +158,8 @@ acme.sh stores ECC certificates under `<domain>_ecc`, and the menu adds `--ecc` 
 |--------|----------------|-------|
 | Renew all | `--renew-all` | Stops at the first error when `-se` is given. |
 | Revoke | `--revoke` | An optional reason from 0 to 10; revocation is irreversible and takes effect immediately. |
-| Export PFX | `--to-pkcs12` | An optional `--password` is supported, for Windows and IIS. |
-| Remove | `--remove` | Only removes it from the list of acme.sh, without revocation and without deleting files. |
+| Export PFX | `--to-pkcs12` | A password is required and passed with `--password` for Windows and IIS; when left empty, openssl prompts interactively and fails. |
+| Remove | `--remove` | Removes it from the acme.sh list without revoking, then asks whether to delete the leftover key and certificate files so the same domain can be issued cleanly again. |
 | Set default CA | `--set-default-ca --server <CA>` | Saved in the configuration, so later commands need no `--server`. |
 
 ### Showing certificate details
