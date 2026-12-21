@@ -5,7 +5,7 @@ description: 3m-ui · Inbounds
 
 # Inbounds
 
-Inbound listeners are created from the panel, and the protocol model follows the official Mihomo `listeners` (VLESS, VMess, Trojan, Shadowsocks, Snell, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP and SOCKS).
+Inbound listeners are created from the panel, and the protocol model follows the official Mihomo `listeners` (VLESS, VMess, Trojan, Shadowsocks, Snell, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, Naive, HTTP and SOCKS).
 
 ## Add and edit dialog
 
@@ -85,6 +85,15 @@ Snell is a plaintext protocol; TLS is provided by the shadow-tls, res-tls or jls
 | `shadow-tls` / `res-tls` / `jls-config` | At most one may be enabled; the core also rejects more than one at startup. |
 
 The panel applies these rules on save, and the messages match the core's own startup errors, so a configuration that cannot take effect is not written.
+
+## Naive inbound
+
+Naive is a Chromium/Cronet-based HTTP/QUIC tunnel protocol. Its fields follow the official Mihomo `listeners/naive`: `users` (at least one `username` / `password` pair), `network`, `congestion-controller`, `certificate`, `private-key`, `cwnd`, `bbr-profile`, `ech-key` and `client-auth-type`.
+
+- `network` takes `tcp`, `udp` or both: `tcp` provides HTTPS (HTTP/2, HTTP/1.1), and `udp` provides QUIC (HTTP/3). Enabling `udp` requires a certificate and private key; a tcp-only listener may omit both for plaintext HTTP/1.1 on trusted networks.
+- Panel-generated self-signed certificates are valid for **365 days**. Chromium-based clients (Mihomo / sing-box Naive uses Cronet) reject certificates valid for more than 398 days with `cert validity too long`, so multi-year self-signed certificates are not used.
+- The default stable Mihomo `v1.19.35` distributed with the project **does not** include Naive. A Naive listener requires a Naive-capable core build (e.g. MetaCubeX/mihomo `Prerelease-Alpha`), selected with `THREE_M_UI_MIHOMO_BINARY`.
+- Firewall rules must match `network`: open TCP for `tcp` and UDP for `udp` (QUIC).
 
 ## Protocol and transport limits
 

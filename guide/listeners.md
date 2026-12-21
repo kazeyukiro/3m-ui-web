@@ -5,7 +5,7 @@ description: 3m-ui · 入站管理（Listeners）
 
 # 入站管理（Listeners）
 
-面板创建的入站 Listener 沿用 Mihomo 官方 `listeners` 的协议模型，支持 VLESS、VMess、Trojan、Shadowsocks、Snell、Hysteria2、TUIC v4/v5、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel 以及 HTTP、SOCKS。
+面板创建的入站 Listener 沿用 Mihomo 官方 `listeners` 的协议模型，支持 VLESS、VMess、Trojan、Shadowsocks、Snell、Hysteria2、TUIC v4/v5、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel、Naive 以及 HTTP、SOCKS。
 
 ## 添加与编辑
 
@@ -87,6 +87,15 @@ Snell 是明文协议，TLS 由 shadow-tls、res-tls 或 jls-config 包装层提
 | `shadow-tls` / `res-tls` / `jls-config` | 三者只能启用其中一个，内核启动时也会拒绝同时启用。 |
 
 面板在保存阶段按上述规则校验，错误信息与内核启动时的提示一致，避免写入无法生效的配置。
+
+## Naive 入站
+
+Naive 是基于 Chromium/Cronet 的 HTTP/QUIC 隧道协议，字段与 Mihomo 的 `listeners/naive` 一致：`users`（至少一组 `username` / `password`）、`network`、`congestion-controller`、`certificate`、`private-key`、`cwnd`、`bbr-profile`、`ech-key` 与 `client-auth-type`。
+
+- `network` 取 `tcp`、`udp` 或两者：`tcp` 提供 HTTPS（HTTP/2、HTTP/1.1），`udp` 提供 QUIC（HTTP/3）。启用 `udp` 必须提供证书与私钥；纯 `tcp` 可省略证书，以明文 HTTP/1.1 运行在可信网络中。
+- 面板生成的自签证书有效期为 **365 天**。Chromium 系客户端（Mihomo / sing-box 的 Naive 实现基于 Cronet）会拒绝有效期超过 398 天的证书（`cert validity too long`），因此不使用多年期自签证书。
+- 项目默认分发的稳定版 Mihomo `v1.19.35` **不含** Naive 实现。启用 Naive 入站需要带 Naive 支持的内核构建（例如 MetaCubeX/mihomo `Prerelease-Alpha`），通过 `THREE_M_UI_MIHOMO_BINARY` 指定外部内核路径。
+- 防火墙放行需与 `network` 一致：`tcp` 放行 TCP，`udp`（QUIC）放行 UDP。
 
 ## 协议与传输的组合限制
 

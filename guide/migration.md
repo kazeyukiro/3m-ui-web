@@ -37,6 +37,7 @@ description: 3m-ui · 从其他面板迁移
 
 - 导入的节点默认禁用，状态为 `inactive`，避免未经核对的监听直接生效。
 - 3x-ui 和 s-ui 分别基于 Xray、sing-box，3m-ui 使用 Mihomo，节点配置只能做尽力映射，必须人工核对。
+- s-ui / sing-box 的 Naive 入站按原生 `naive` 类型迁移，不再降级为 `http`：`network` 映射为 Mihomo 的列表形式，`quic_congestion_control` 映射为 `congestion-controller`。源面板证书以文件路径保存，不会导入，启用 QUIC 时由面板自签。
 - 订阅链接（`sub_token`）会重新生成，客户端需要重新导入。
 - 同名的用户和节点、重复的 UUID 会自动改名或重新生成，不会覆盖原有条目。
 - 预览接口不写入数据库；导入接口在单个事务内写入，任一步失败都不会留下不完整的记录。

@@ -84,6 +84,7 @@ outbound 由节点模型直接渲染，不经过 Clash / Mihomo 的中间结构�
 - Snell 的 `version` 只接受 `4` 或 `6`。官方不提供独立的 v5 客户端，因此 v5 及范围外的版本整个节点都不导出。v4 写入 `obfs_mode`（`none` 或 `http`）和 `obfs_host`，v6 写入 `mode`（`default`、`unshaped` 或 `unsafe-raw`），两组字段不混用。
 - Hysteria2 的 `obfs.type` 只接受 `salamander` 或 `gecko`。闭集之外的值会省略混淆对象，节点仍然导出。
 - TUIC 的 `congestion_control` 只取 `cubic`、`new_reno` 或 `bbr`，`udp_relay_mode` 只取 `native` 或 `quic`。越界的拥塞控制会被省略，越界的中继模式回落到 `native`。
+- Naive 节点导出为 sing-box 原生 `naive` outbound，只写入 `username`、`password`、`quic`、`quic_congestion_control`（`bbr` / `bbr2` / `cubic` / `reno`）和受限 TLS 对象（`enabled`、`server_name`、`certificate`）。通用 TLS 的 `alpn`、`utls`、`reality`、`insecure` 等字段不会被写入，否则内核会因未知字段拒绝整份配置。sing-box 的 Naive outbound 强制要求 TLS，明文 HTTP 模式的节点无法表达，会从 sing-box 订阅中跳过；客户端需使用带 `with_naive_outbound` 构建的 sing-box。
 
 ### 订阅链接写法
 

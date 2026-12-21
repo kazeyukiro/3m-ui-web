@@ -37,6 +37,7 @@ description: 3m-ui · Migrate from another panel
 
 - Imported nodes arrive disabled with status `inactive`, so an unreviewed listener never goes live.
 - 3x-ui and s-ui run on Xray or sing-box, whereas 3m-ui runs on Mihomo. Node configurations are best-effort mappings and have to be checked manually.
+- Naive inbounds from s-ui / sing-box migrate as native `naive` listeners instead of being downgraded to `http`: `network` maps to Mihomo's list form and `quic_congestion_control` maps to `congestion-controller`. Source certificates are stored as file paths and are not imported; the panel self-signs on enable when QUIC is used.
 - Subscription URLs (`sub_token`) are regenerated, so clients have to import their subscription again.
 - Duplicate usernames, node names and UUIDs are renamed or regenerated automatically; existing rows are never overwritten.
 - A preview writes nothing, and an import runs in a single transaction, so a failure cannot leave partial data behind.

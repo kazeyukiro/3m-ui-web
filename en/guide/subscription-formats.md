@@ -82,6 +82,7 @@ Several fields have documented value sets; out-of-set values would fail parsing,
 - Snell `version` accepts only `4` or `6`. There is no standalone v5 client, so v5 and out-of-range versions are not exported. v4 writes `obfs_mode` (`none` / `http`) and `obfs_host`; v6 writes `mode` (`default` / `unshaped` / `unsafe-raw`). The two versions do not share fields.
 - Hysteria2 `obfs.type` accepts only `salamander` or `gecko`; an out-of-set value drops the obfs object but keeps the node.
 - TUIC `congestion_control` takes only `cubic` / `new_reno` / `bbr`, and `udp_relay_mode` only `native` / `quic`. An out-of-set congestion value is omitted; an out-of-set relay mode falls back to `native`.
+- Naive nodes export as native sing-box `naive` outbounds, writing only `username`, `password`, `quic`, `quic_congestion_control` (`bbr` / `bbr2` / `cubic` / `reno`) and a restricted TLS object (`enabled`, `server_name`, `certificate`). Generic TLS fields such as `alpn`, `utls`, `reality` and `insecure` are never written, because sing-box would reject the whole subscription for unknown fields. sing-box requires TLS for Naive outbounds, so Mihomo plaintext HTTP-mode nodes cannot be represented and are skipped in sing-box subscriptions; clients need a sing-box build with `with_naive_outbound`.
 
 ### Subscription link forms
 
