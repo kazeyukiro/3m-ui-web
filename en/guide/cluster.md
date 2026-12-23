@@ -26,11 +26,12 @@ Bound users receive local listeners together with mirrored remote nodes in every
 | Format | How to get it |
 | --- | --- |
 | Clash / Mihomo | default subscription output, or `?target=clash` |
-| v2ray / BASE64 | `?target=v2ray` (auto-detected by v2rayN / v2rayNG) |
+| Shadowrocket | `?target=shadowrocket` (auto-detected from the Shadowrocket User-Agent on a bare URL) |
+| v2ray / BASE64 | `?target=v2ray` (auto-detected for User-Agents such as v2rayNG) |
 | sing-box | `?target=singbox` |
-| Loon / Surge / Quantumult X | `?target=loon` / `surge` / `quanx`; headerless QX snippet via `?target=qx-nodes` |
+| Loon / Surge / Quantumult X | `?target=loon` / `surge` / `quanx` (Quantumult X output carries `[server_local]`; `?target=qx-nodes` is not supported) |
 
-Mirrored node names carry an `R<remote-id>-` prefix, which keeps them distinct from local nodes. A user bound only to mirrors, without any local listener, still receives every format.
+Mirrored node names carry an `R<remote-id>-` prefix in YAML and sing-box output to keep them distinct from local nodes. Base64 share-link lists append the mirror's stored `ShareURI` and `ShareURIsJSON` as-is, keeping their upstream URI labels. Mirror URIs are still subject to each format's protocol filtering (for example, unsupported schemes and TUIC v4 token links are removed before a Shadowrocket list is built). A user bound only to mirrors can subscribe in formats whose pipeline can represent the mirrored protocols.
 
 ## Disable vs delete
 

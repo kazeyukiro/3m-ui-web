@@ -4,107 +4,169 @@ title: Subscription formats & target
 
 # Subscription formats & target
 
-Public token URL (path may use `web_path` or the configured subscription base):
+The standard per-user subscription URL is `/api/v1/client/sub/{token}`. When `server.sub_path` is set, the panel also mounts `<sub_path>/{token}` while keeping the original path. Compatibility routes `/sub/{token}` and `/api/client/sub/{token}` are registered as well. When a hidden entry prefix (`server.web_path`) is configured, subscription URLs must include it.
 
-`/api/v1/client/sub/{token}`, or configured subscription base + token.
+Appending `?target=` selects the output format. When `target` is omitted, the format is chosen from the request's `User-Agent`, falling back to Mihomo YAML when no keyword matches.
 
-Client formats are selected by appending `?target=`. When the parameter is omitted, the format is determined by the User-Agent.
+## `?target=` values
 
-## `?target=`
+| target | Body | Content-Type |
+|--------|------|--------------|
+| omitted / fallback (`mihomo` / `clash` / `meta`) | Mihomo YAML (`proxies`, policy groups and rules) | `text/yaml; charset=utf-8` |
+| `v2ray` / `base64` | Share links joined by newlines and encoded as standard Base64; always encoded | `text/plain; charset=utf-8` |
+| `uri` / `raw` | The same share links; Base64 when the "encrypt URI list" setting is on, plaintext when it is off | `text/plain; charset=utf-8` |
+| `shadowrocket` | Share links filtered and normalized for Shadowrocket, standard Base64; always encoded | `text/plain; charset=utf-8` |
+| `singbox` / `sing-box` / `sfa` / `sfm` | sing-box JSON with default DNS, TUN and route settings plus node outbounds | `application/json; charset=utf-8` |
+| `loon` | Loon node lines beginning with `[Proxy]` | `text/plain; charset=utf-8` (`.conf` filename) |
+| `surge` | Surge mini profile containing `[General]`, `[Proxy]`, `[Proxy Group]` and `[Rule]` | `text/plain; charset=utf-8` (`.conf` filename) |
+| `quanx` / `quantumult` / `qx` | Quantumult X node section containing only `[server_local]`; all three spellings emit identical output | `text/plain; charset=utf-8` (`.conf` filename) |
+| `html` / `page` | Subscription information page HTML (proxy-user subscription tokens only) | `text/html; charset=utf-8` |
 
-| target | Body |
-|--------|------|
-| *(empty)* / `clash` / `mihomo` / `meta` | Mihomo / Clash Meta YAML (proxies + groups) |
-| `v2ray` / `base64` | **Always** standard Base64 of newline-separated share links (`vless://`, `vmess://`, `tuic://`, …). Independent of the HTML page's "encrypt URI list" option |
-| `uri` / `raw` | Same links; may be plaintext when encryption is off |
-| `singbox` / `sing-box` / `sfa` / `sfm` | sing-box JSON (default TUN, DNS, routes for newer sing-box releases) plus node outbounds |
-| `loon` | Loon plugin config (`[Proxy]` section, native format; see below) |
-| `surge` | Surge profile (`[General]` / `[Proxy]` / `[Proxy Group]` / `[Rule]` mini profile, native format; see below) |
-| `quanx` / `quantumult` / `qx` | Quantumult X node section: `[server_local]` plus one node per line (native format; see below) |
-| `qx-nodes` / `quanx-nodes` / `qx-snippet` / `quantumult-nodes` | The same node lines without a section header; intended for an added subscription (`server_remote`) |
-| `shadowrocket` | Base64 share-link list, identical to `v2ray` except that AnyTLS links keep only `sni` and `insecure` |
+Additional rules:
 
-Some clients hardcode short paths, which are registered as well: `/api/v1/client/json/<token>` forces singbox, `/api/v1/client/clash/<token>` forces clash, `/api/v1/client/v2ray/<token>` forces v2ray; root-level `/sub/<token>`, `/json/<token>`, `/clash/<token>`, `/v2ray/<token>` behave the same. Short paths cover only clash, v2ray and singbox, and every other format is selected with `?target=`.
+- The **encrypt URI list** toggle in the subscription page settings defaults to on and affects only `target=uri` and `target=raw`. `?encrypt=0` (or `false`) forces plaintext, and `?encrypt=1` (or `true`) forces Base64. Neither `v2ray`, `base64` nor `shadowrocket` is affected by this toggle or parameter.
+- Adding `?raw=true` to a request that reaches the Mihomo YAML branch also returns the YAML document as `text/yaml`.
+- Any `target` not listed above returns **HTTP 400** with `{"error": "unsupported subscription target: <target>"}`. Unknown targets are not treated as YAML, and no external subconverter is called.
 
-`quanx` and `qx-nodes` emit identical node lines and differ only in the header: `quanx` starts with `[server_local]` for a configuration import, `qx-nodes` carries no header at all for an added subscription (`server_remote`). Neither substitutes for the other: a document with a section header is rejected as a remote resource with `Response invalid`.
+## Fixed-format short paths
 
-Neither writes `[general]`, `[dns]`, `[policy]` or `[filter_local]`. QX merges a configuration import by section, so emitting those replaces the settings, policy groups and routing rules already in the app, and an import whose policy members do not resolve to imported tags is rejected outright.
+The panel registers the short paths some clients request by hardcoded convention (trailing-slash variants are also registered):
 
-## Address family and diagnostics
+| Path (relative to site root; place after `web_path` when set) | Forced target |
+|---------------------------------------------------------------|---------------|
+| `/api/v1/client/json/{token}`, `/json/{token}` | `singbox` |
+| `/api/v1/client/clash/{token}`, `/clash/{token}` | `clash` |
+| `/api/v1/client/v2ray/{token}`, `/v2ray/{token}` | `v2ray` |
+| `/api/v1/client/shadowrocket/{token}`, `/shadowrocket/{token}` | `shadowrocket` |
 
-Hysteria2, TUIC and ShadowQUIC use QUIC: when a hostname has both A and AAAA records, the client may select IPv6; if the server's IPv6 route is unreachable, the connection times out, while TCP nodes on the same host are unaffected. SNI remains the original hostname, so certificate validation is unchanged. Clients that can emit these protocols keep the hostname by default: Loon for Hysteria2, Surge for Hysteria2 and TUIC. Loon emits no TUIC or ShadowQUIC node line and Surge emits no ShadowQUIC node line, so those nodes degrade to a comment. `?af=4` rewrites the dial address to an IPv4 literal using the same policy; if IPv4 resolution fails, the hostname is kept. QX emits no Hysteria2 or TUIC node line, so the address-family rewrite does not apply to it.
+A custom `sub_path` registers only `<sub_path>/{token}` (and its traffic history route), not these fixed-format short paths. Formats without a short path, such as Loon, Surge and Quantumult X, are requested with a normal subscription URL plus `?target=`.
 
-The parameter applies to every `?target=` value; a single-listener access-token subscription serves YAML or the Shadowrocket list only and does not read it.
+Note that the QR code and quick links on the subscription information page, as well as the `links` object returned by `?format=info`, always build their base URL as `<scheme>://<host><web_path>/api/v1/client/sub/{token}` (`web_path` is recovered from the `X-Web-Path` request header). They do not switch to a configured `sub_path`.
 
-`?af=` overrides the policy:
+## Differences for single-listener AccessTokens
 
-| Value | Behaviour |
-|---|---|
-| absent | Keep the hostname; `?af=4` rewrites the dial address of QUIC protocols using the same policy |
-| `4` / `ipv4` / `v4` | Force UDP protocols to the IPv4 literal |
-| `auto` / `0` / `host` | No rewrite; emit the hostname exactly as exported |
-| `6` / `ipv6` | Not supported; returns 422 |
+A token in a subscription path can be either a user `sub_token` or a single-listener AccessToken, and the two follow different code paths:
 
-The rendering of individual nodes can be inspected with `?target=diag`. `&client=` selects `loon`, `surge`, `quanx` or `qx-nodes` (default `qx-nodes`); `?af=` follows the same rules as above. The response is JSON with one entry per node: the rendered line, dial address, skip decision and reason, and any address-family note. The endpoint reports rendering only and writes no profile.
+- An AccessToken supports only two outputs: `target=shadowrocket` (or a Shadowrocket User-Agent) returns that listener's filtered Shadowrocket Base64 link list; otherwise Mihomo YAML is generated, and it is served only when `target` is `mihomo`/`clash`/`meta` or `?raw=true`.
+- Specifying `v2ray`, `singbox`, `loon`, `surge`, `quanx` or any other non-YAML target for an AccessToken returns **400**. `target=html` also returns 400, and `?html=1` does not render the information page (it still falls through to the YAML/Shadowrocket rules or a 400 response).
+- AccessToken responses do not carry user-level headers such as `Subscription-Userinfo`. An expired AccessToken returns **410** (`subscription expired`), while a disabled AccessToken is not found and returns **404**.
 
-```
-/api/v1/client/sub/<token>?target=diag&client=qx-nodes&af=auto
-```
+`?format=info` returns JSON:
 
-## UA auto-detection
+- For a user `sub_token`: `username`, `remark`, `enabled`, `blocked`, `online`, `traffic_used`, `traffic_limit`, `upload_bytes`, `download_bytes`, `expire_time`, `ip_limit` and a `links` object. `links` contains `mihomo` (the bare base URL without query parameters), `clash`, `v2ray`, `shadowrocket`, `singbox`, `loon`, `surge`, `quanx`, `html`, `info`, plus the root-level short paths `json` and `clash_path`.
+- For an AccessToken: only `name`, `enabled`, `listener_id` and `expire_at`.
 
-Without `?target=`, the default format is chosen from the User-Agent:
+## Status codes and response headers
 
-| UA keyword | Format |
-|---|---|
-| `clash` / `mihomo` / `meta` / `stash` / `verge` / `flclash` | Mihomo YAML |
-| `sing-box` / `sfa` / `sfm` / `sfi` / `singbox` | sing-box JSON |
-| `shadowrocket` | Base64 share-link list (AnyTLS trimmed) |
-| `surge` | Surge |
-| `quantumult` | Quantumult X |
-| `loon` | Loon |
-| `v2ray` / `v2rayng` / `streisand` / `hiddify` / `nekobox`, etc. | Base64 share-link list |
+Common status codes on user subscriptions:
 
-When no keyword matches, the Clash-style format is used, and an explicit `?target=` gives stable output.
+| Status | Meaning |
+|--------|---------|
+| 200 | Subscription body or information page returned |
+| 400 | Unsupported `target` value |
+| 403 | User credential is not active (`IsCredentialActive` is false, for example disabled or expired) |
+| 404 | Token not found, or its user record does not exist |
+| 410 | AccessToken has expired |
+| 422 | Proxy export failed, a protocol cannot be represented, or no compatible share links remain after filtering |
+| 429 | User `sub_pull_limit` reached (maximum pulls within a 24-hour window); response includes `Retry-After: 3600` |
+
+User subscription bodies carry `Cache-Control: no-store` and the following headers:
+
+- `Subscription-Userinfo`: `upload=…; download=…; total=…`, with `; expire=<unix seconds>` appended when an expiry time is set. `expire` is omitted for non-expiring users.
+- `Profile-Update-Interval`: update interval in hours from the subscription page setting `UpdateHours`, defaulting to 12.
+- `Profile-Title`: `base64:` followed by the Base64-encoded title. A custom page title is used first; while the title is still the default `3m-ui Subscription`, the user's remark is used, falling back to the username.
+- `Profile-Web-Page-Url`: the `WebPageURL` setting when non-empty, otherwise the user's own `?html=1` information page URL.
+- `Support-Url` and `Announce`: written when the page's Support URL and legacy single Announcement fields are non-empty.
+
+## User-Agent auto-detection
+
+When `?target=` is omitted, the User-Agent is lowercased and tested with substring matching in the order below (earlier entries win):
+
+| UA contains | Resolved target |
+|-------------|-----------------|
+| `clash`, `mihomo`, `stash`, `meta`, `clashmeta`, `verge`, `flclash`, `prizmdotdev` | `mihomo` (YAML) |
+| `surge` | `surge` |
+| `quantumult` | `quanx` |
+| `loon` | `loon` |
+| `shadowrocket` | `shadowrocket` |
+| `sing-box`, `sfa`, `sfm`, `sfi`, `singbox` | `singbox` |
+| `v2ray`, `v2rayng`, `v2rayn`, `streisand`, `hiddify`, `nekobox`, `nekoray`, `v2box`, `passwall`, `napsternet`, `foxray` | `v2ray` |
+| anything else | `mihomo` (YAML) |
+
+Custom User-Agent overrides change the detected format. For a stable result, use a URL with an explicit `?target=`.
+
+## Shadowrocket subscription
+
+Shadowrocket's native **Subscribe** server type consumes a Base64-encoded list of share links. Both `?target=shadowrocket` and a Shadowrocket User-Agent return this format rather than Mihomo YAML.
+
+### Link sources and protocol filtering
+
+The Shadowrocket list starts from the same link collection used by `GenerateUserBase64Subscription` (local listeners via `ClientURIsWithCredentials` or `protocol.ExportShareURIs`, plus `ShareURI` and `ShareURIsJSON` stored on bound remote mirrors), then filters it:
+
+- Allowed URI schemes: `ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria2`, `hy2`, `tuic`, `anytls`, `snell`, `mieru`, `sudoku`, `trusttunnel`.
+- `tuic://` userinfo must be in `uuid:password` form (TUIC v5). TUIC v4 token-only links with no password are dropped.
+- Any scheme outside that allowlist is dropped, including `shadowquic` and `naive+https` / `naive+quic` / bare `https` arriving from external mirror URIs.
+- The local share-URI builder `ClientURIs` covers only Shadowsocks, Snell, VLESS, VMess, Trojan, Hysteria2, TUIC (v4/v5), ShadowQUIC, AnyTLS, Mieru, Sudoku and TrustTunnel. Local Naive, HTTP and SOCKS inbounds are not supported by it, so they never produce a link to begin with.
+
+If no links remain after filtering, the endpoint returns **422** with an explanatory error (including alternative targets when protocols have no share URI). If only some links are skipped, the endpoint returns 200 with the remaining links.
+
+### Parameter normalization and naming
+
+Each accepted link has its query string adjusted without rewriting its userinfo or `host:port`:
+
+- When `allowInsecure` is absent, a truthy (`1` / `true` / `yes`) `insecure`, `allow_insecure` or `skip-cert-verify` parameter causes `allowInsecure=1` to be added.
+- When `sni` is absent and `peer` is present, `sni=<peer value>` is added (`peer` itself is kept).
+- On Hysteria2 links (`hysteria2` or `hy2`), `up` and `down` values carrying an `Mbps` suffix (such as `100 Mbps`) are converted to plain numbers and also emitted as `upmbps` and `downmbps`.
+- Display names (fragments) are URL-decoded and deduplicated. Duplicate names become `name-2`, `name-3` from the second occurrence onward, and are re-encoded into the fragment. Links without a fragment do not gain one.
+
+### Import entry points
+
+- In Shadowrocket, tap `+` on Home, choose `Subscribe` as Type, and paste the `?target=shadowrocket` link (or a normal subscription URL fetched with Shadowrocket's User-Agent).
+- The panel's Share page lists the dedicated Shadowrocket link and its QR code (encoding the `?target=shadowrocket` URL).
+- The subscription information page has a **一键导入 Shadowrocket（小火箭）** button pointing to `shadowrocket://add/<URL-encoded subscription URL>` with `?target=shadowrocket` inside.
+
+## How Naive nodes behave across clients
+
+Naive inbound settings follow Mihomo's `listeners/naive`, but client export has one deliberate constraint: **Naive has no standard upstream share-URI scheme, and the panel does not invent one.** `NaiveCompiler.BuildShare` produces only `ClientYAML` (a `type: naive` Mihomo proxy block) with an empty `Share.URI`, a rule enforced by a unit test, and `ClientURIs` returns an unsupported-protocol error for `naive`.
+
+As a result, different subscription formats treat Naive differently:
+
+| Format / entry point | Naive behaviour |
+|----------------------|-----------------|
+| `mihomo` / `clash` / `meta` YAML (including AccessToken YAML) | Exports a `type: naive` proxy with `username`, `password`, `sni`, `protocol` (when not default `https`), and `ca` for self-signed certificates |
+| `singbox` (sing-box JSON) | Exported as a native `naive` outbound. sing-box requires TLS, so plaintext HTTP-mode nodes (`protocol: http`, no certificate) are skipped. The client must be a sing-box build with `with_naive_outbound` |
+| `v2ray` / `base64` / `uri` / `raw` | No URI is generated, so the node is absent from the list; when a user is bound only to listeners without share URIs, the request returns **422** |
+| `shadowrocket` | Never contains a Naive URI. Mixed bindings deliver the other protocols normally; a user bound only to protocols without share URIs receives **422** with an alternative-format hint |
+| Subscription information page node list | Built from the Base64 share links above, so Naive is not listed. The QR code encodes the plain subscription URL, so scanning it from a YAML-capable client still retrieves Naive |
+| `loon` / `surge` / `quanx` | Also built from the share-link list, so Naive is missing before those renderers run: no Naive line and no comment line for it appear. Users bound only to such protocols get **422** |
+| Share page URI tab / `/nodes/{id}/uri` | The API returns an empty `uris` array and a populated `client_yaml` string. The admin URI tab renders only `uris` and shows the hint `could not build share links for this protocol/config` |
+
+To use a Naive node in a client that does not subscribe to Mihomo YAML, add it manually from the parameters in `client_yaml`. The Shadowrocket Base64 subscription does not carry Naive nodes.
 
 ## sing-box version handling
 
-The exported JSON switches field sets by client core version. The two branches are mutually exclusive: 1.12 / 1.13 reject the whole document with `json: unknown field` when they see `http_clients` or `route.default_http_client`, while 1.14 deprecated the implicit HTTP client that remote rule-sets used and removes it in 1.16.
+The sing-box exporter chooses between two document styles in this order: `?sbver=` query value, `User-Agent` version, then the legacy style:
 
-Cores at or above 1.14 receive an explicit `http_clients` whose `detour` points at `proxy`, matching the previous implicit behaviour; older cores do not. The version is read from `sing-box x.y.z` in the User-Agent (SFA sends `SFA (sing-box 1.14.4; language zh_CN)`) and can be forced with `?sbver=1.14`.
+- The version parser reads leading `major.minor` digits, so `1.14` and `1.14.4` are equivalent. The modern style is selected when major > 1 or major == 1 and minor >= 14.
+- An unparsable `?sbver=` does not cause an error; it falls back to the User-Agent (`sing-box` or `singbox` followed by a version, covering `SFA (sing-box 1.14.4; ...)` and `sing-box/<version>`). If neither yields a version, the legacy style is used.
+- Modern documents write explicit `http_clients` and `route.default_http_client`; legacy documents omit them so 1.12 / 1.13 cores do not reject the file with `json: unknown field`. The document compatibility floor is sing-box 1.12.0; versions 1.11 and earlier are not supported.
 
-The compatibility floor is sing-box 1.12.0. 1.11 and earlier use the removed legacy DNS server format, which cannot coexist with the 1.12+ format.
-
-Outbounds are rendered directly from the node model, without a Clash / Mihomo intermediate structure. Share-link parameters map to official outbound fields by type, using the field names and value sets in sing-box's [outbound reference](https://sing-box.sagernet.org/configuration/outbound/). Parameters absent from the field table are not written, so the core does not reject the document on an unknown field. The VLESS outbound fields are `uuid`, `flow`, `network`, `tls`, `packet_encoding`, `multiplex`, `transport` and dial fields; the Xray `encryption` extension is not among them.
-
-Several fields have documented value sets; out-of-set values would fail parsing, so export keeps to those sets:
-
-- Snell `version` accepts only `4` or `6`. There is no standalone v5 client, so v5 and out-of-range versions are not exported. v4 writes `obfs_mode` (`none` / `http`) and `obfs_host`; v6 writes `mode` (`default` / `unshaped` / `unsafe-raw`). The two versions do not share fields.
-- Hysteria2 `obfs.type` accepts only `salamander` or `gecko`; an out-of-set value drops the obfs object but keeps the node.
-- TUIC `congestion_control` takes only `cubic` / `new_reno` / `bbr`, and `udp_relay_mode` only `native` / `quic`. An out-of-set congestion value is omitted; an out-of-set relay mode falls back to `native`.
-- Naive nodes export as native sing-box `naive` outbounds, writing only `username`, `password`, `quic`, `quic_congestion_control` (`bbr` / `bbr2` / `cubic` / `reno`) and a restricted TLS object (`enabled`, `server_name`, `certificate`). Generic TLS fields such as `alpn`, `utls`, `reality` and `insecure` are never written, because sing-box would reject the whole subscription for unknown fields. sing-box requires TLS for Naive outbounds, so Mihomo plaintext HTTP-mode nodes cannot be represented and are skipped in sing-box subscriptions; clients need a sing-box build with `with_naive_outbound`.
-
-### Subscription link forms
-
-The host comes from `PUBLIC_URL` and the prefix from `sub_path`, which defaults to `/api/v1/client/sub`. The table below omits the common prefix:
-
-| Appended | Behaviour |
-|---|---|
-| nothing | Client format selected from the User-Agent |
-| `?target=singbox` | Always sing-box JSON; the version still comes from the User-Agent |
-| `&sbver=1.14` | Added to the row above; forces the 1.14 form |
-
-The full form:
+Example:
 
 ```
 https://example.com/api/v1/client/sub/<token>?target=singbox&sbver=1.14
 ```
 
-`sbver` compares major and minor only, so `1.14` and `1.14.4` are equivalent; an unparsable value is ignored and the User-Agent decides. It is read only while rendering a sing-box document and has no effect on other formats.
+`sbver` is read only while rendering sing-box subscriptions and has no effect on other targets. Do not force `sbver=1.14` for a core older than 1.14, since it would reject the document for `http_clients`.
 
-The copy buttons on the subscription page provide the bare link and leave the format to the User-Agent. `sbver` is needed only when the User-Agent carries no version, as happens with some forks and with third-party converters that fetch on behalf of the client. It should not be set to `1.14` for such a client whose core is older, since the document would then be rejected over `http_clients`.
+Outbound field constraints:
 
-The sing-box deep link requires the inner query to be encoded as a whole:
+- Snell: `version` accepts only `4` or `6`; missing or other versions cause the node to be skipped. Version 4 writes `obfs_mode` (`none` or `http`) and `obfs_host`; version 6 writes an in-set `mode` (`default` / `unshaped` / `unsafe-raw`).
+- Hysteria2: `obfs` is written only for `salamander` or `gecko`; out-of-set obfuscation values are omitted.
+- TUIC: `congestion_control` is emitted only for `cubic` / `new_reno` / `bbr` and omitted otherwise; `udp_relay_mode` accepts `native` / `quic` and falls back to `native` otherwise.
+- Naive: writes `username`, `password`, `quic`, an in-set `quic_congestion_control` and a restricted `tls` object, omitting general TLS fields such as `alpn`, `utls` and `reality`.
+
+The sing-box deep link must URL-encode the inner subscription URL as a whole, for example:
 
 ```
 sing-box://import-remote?url=https%3A%2F%2Fexample.com%2Fapi%2Fv1%2Fclient%2Fsub%2F<token>%3Ftarget%3Dsingbox%26sbver%3D1.14
@@ -112,86 +174,81 @@ sing-box://import-remote?url=https%3A%2F%2Fexample.com%2Fapi%2Fv1%2Fclient%2Fsub
 
 ## Apple clients (Loon / Surge / Quantumult X)
 
-All three are generated in their native format, without a subconverter.
+All three are generated locally by the panel without an external subconverter and share one assembly pipeline:
 
-- Loon: one node per line in `[Proxy]`, with the password or UUID enclosed in double quotes. The manual only mandates quoting when the value contains a comma, but every format line and example uses quotes, and Loon adds them when saving the configuration. For example: `vmess-ws = VMess,127.0.0.1,20015,auto,"91066351-60f7-44b9-ad7e-c4bcc82524a6",transport=ws,alterId=0,path=/vmessws,host=cdn.example.com,over-tls=true,sni=cdn.example.com,udp=true,block-quic=false`
-- Surge: a complete mini profile consisting of an empty `[General]`, `[Proxy]`, a `[Proxy Group]` that references only real nodes, and `[Rule]`. VMess is written as `username=<UUID>`, and `encrypt-method` is emitted only for `aes-128-gcm` or `chacha20-ietf-poly1305`. `vmess-aead` is an independent Boolean that must match the server setting; the manual defines no rule for deriving it from the cipher, so it is not emitted. VLESS (iOS 6.0.0+ / Mac 6.12.0+) is written as `vless,host,port,username=` and supports REALITY, Vision, WS, gRPC, XHTTP and VLESS Encryption.
-- Quantumult X: the `[server_local]` section only, one node per line, for example `vless=127.0.0.1:20024, method=none, password=91066351-60f7-44b9-ad7e-c4bcc82524a6, obfs=wss, obfs-host=cdn.example.com, obfs-uri=/nm, udp-relay=true, tag="less-name-#1 &?测"`. No other section is written, for the reason given above: QX merges by section and a node source must not overwrite the user's own policies and rules. Protocol keywords and fields follow the official `sample.conf`: SS is written as `shadowsocks=`, VLESS sets `method=none`, REALITY uses `reality-base64-pubkey` and `reality-hex-shortid`, and ALPN is hexadecimal. The official anytls example carries `over-tls` and `tls-host`, never `tls-alpn`.
+1. Obtain the user's share URIs through `clientShareLinks` (the same source as `v2ray` Base64, including remote mirror URIs).
+2. Parse each line with `parseShareURI`, which accepts `ss`/`shadowsocks`, `vmess`, `vless`, `trojan`, `hysteria2`/`hy2`, `tuic`, `anytls`, `snell`, `mieru`, `shadowquic`, `sudoku` and `trusttunnel`. Lines with another scheme or a parse error become `# unparsable share link skipped: …`.
+3. Deduplicate names in order (`-2`, `-3` suffixes). Unsupported protocols or out-of-set parameters emit `# <node name>: <reason>` instead of a node line, and only rendered nodes are referenced by Surge's policy group.
+4. Serve as `text/plain; charset=utf-8` with a `.conf` filename and the user subscription headers.
 
-Loon, Surge and QX share one assembly pipeline: node enumeration, name deduplication and naming rules are the same, so all three profiles are built from the same node set. Protocols a client does not support are still degraded to a comment by that client's own rules, as the table below shows. Nodes from a remote mirror are named `R<remote server ID>-<name>`, as in the Clash export. The share-link fragment belongs to the upstream client and is not used as the node name here.
+Because the pipeline starts from share URIs, local protocols without share URIs (Naive, HTTP, SOCKS) never reach it. Mirror links keep the labels in their upstream URIs in Base64 and these native profiles; the `R<remote ID>-` prefix applies to YAML and JSON object names.
 
-### Protocol matrix
+### Protocol support matrix
+
+The table below shows results for typical parameter combinations. Unsupported combinations become `#` comment lines rather than being silently removed, provided the listener can produce a share URI to enter the pipeline.
 
 | Protocol | Loon | Surge | Quantumult X |
-|---|---|---|---|
-| Hysteria2 (salamander / Gecko / port hopping / download bandwidth) | ✅ `salamander-password` / `gecko-password`, `server-ports`, `download-bandwidth` | ✅ `salamander-password` / `gecko-password`, `port-hopping`, `download-bandwidth` | ❌ commented out (no node line in the official `sample.conf`) |
-| Shadowsocks (incl. simple-obfs) | ✅ `obfs-name/obfs-host`; ShadowTLS uses `shadow-tls-password` / `shadow-tls-sni` / `shadow-tls-version` | ✅ `ss` + `obfs/obfs-host/obfs-uri` | ✅ `shadowsocks=` + `obfs=http/tls` |
-| VMess | ✅; ShadowTLS is skipped as a comment (the client does not implement `shadow-tls-*`) | ✅ `username=` + optional `encrypt-method` | ✅ `method` limited to `none`/`aes-128-gcm`/`chacha20-poly1305` |
-| VLESS | ✅; ShadowTLS is skipped as a comment (the client does not implement `shadow-tls-*`) | ✅ `vless,host,port,username=` (iOS 6.0.0+ / Mac 6.12.0+) | ✅ `vless-flow=` |
-| VLESS REALITY | ✅ | ✅ `reality-public-key` / `reality-short-id` | ✅ `reality-base64-pubkey` / `reality-hex-shortid` |
-| VLESS Vision | ✅ | ✅ `flow=xtls-rprx-vision` / `flow=xtls-rprx-vision-udp443` | ✅ `vless-flow=` |
-| VLESS / VMess / Trojan gRPC | ✅ `transport=grpc` / `grpc-service-name` / `grpc-mode` / `grpc-mux-max-streams` / `host` | ✅ `grpc=true` / `grpc-service-name` / `grpc-mode` (VLESS) | ❌ commented out |
-| Trojan (tls/ws) | ✅ | ✅ | ✅ (tls via `over-tls=true` + `tls-host`, ws via `obfs=wss`) |
-| TUIC v4 / v5 | ❌ commented out | ✅ `tuic,token=` / `tuic-v5,uuid=,password=` | ❌ commented out (no TUIC) |
-| AnyTLS | ✅ incl. REALITY `public-key` / `short-id` | ✅ | ✅ `over-tls=true` + `tls-host` |
-| ShadowQUIC | ❌ commented out (Mihomo / Clash Meta only) | ❌ commented out | ❌ commented out |
-| Sudoku | ❌ commented out | ❌ commented out | ❌ commented out |
-| TrustTunnel | ❌ commented out | ❌ commented out | ❌ commented out |
-| Mieru | ✅ quoted `"username"` + `"password"` positionals, `udp`, `traffic-pattern` (TCP transport only) | ❌ commented out | ❌ commented out (no Mieru node line in the official `sample.conf`) |
-| Snell | ✅ v4/v5: `version=4/5`, `obfs=http`, `obfs-host`, `obfs-uri`, `udp` | ✅ v1–v6: `psk=`, `version=`, `obfs` (http only for v4/v5) | ❌ commented out |
-| WebSocket | ✅ | ✅ `ws-headers=Host:…` | ✅ `obfs=ws` / `obfs=wss` |
-| http transport (vmess/vless) | ✅ `transport=http` | ❌ commented out | ✅ `obfs=http` (plain text only) |
-| XHTTP | ✅ VLESS/VMess/Trojan: `transport=xhttp` / `path` / `host` / `alpn` / `xhttp-mode` | ✅ `xhttp=true` / `xhttp-path` / `xhttp-host` / `xhttp-mode` (incl. `splithttp`) | ❌ commented out |
-| HTTPUpgrade / mKCP | ❌ commented out | ❌ commented out (excluded by the manual) | ❌ commented out |
-| quic / kcp and others | ❌ commented out | ❌ commented out | ❌ commented out |
-| VLESS Encryption | ❌ field ignored | ✅ `encryption=` passthrough | ❌ field ignored |
+|----------|------|-------|--------------|
+| Shadowsocks | Supported; cipher must be in Loon's set, simple-obfs name limited to `none`/`http`/`tls` | Supported; cipher must be in the official set (including `2022-blake3-*`, AES-GCM and ChaCha20), simple-obfs limited to `http` / `tls` | Supported as `shadowsocks=`; plugin must be `obfs-local` and cannot be combined with `security=tls/reality` |
+| VMess | Supported; cipher in Loon's set, transports `tcp`/`ws`/`http`/`grpc`/`xhttp` | TCP (default) and WS only; no REALITY, gRPC, XHTTP, HTTP or ShadowTLS; cipher only `aes-128-gcm` or `chacha20-ietf-poly1305` (values such as `auto` degrade to comments) | Supported; `method` limited to `none` (empty/`auto`/`zero` map to `none`), `aes-128-gcm` and `chacha20-poly1305`; TCP, WS (`obfs=ws/wss`) and plaintext HTTP (`obfs=http`) |
+| VLESS | Supported (including REALITY); non-empty `flow` must be `xtls-rprx-vision`; transports as VMess | TCP/WS/gRPC/XHTTP subject to the VLESS matrix below | Supported with `method=none` (`flow` as `vless-flow`); TCP, WS and plaintext HTTP only (no gRPC/XHTTP) |
+| Trojan | Supported (REALITY writes `over-tls=true`); transports `tcp`/`ws`/`http`/`grpc`/`xhttp` | TCP/TLS and WS only; REALITY, gRPC, XHTTP and HTTP degrade to comments | TLS or REALITY only; non-TLS/REALITY Trojan degrades to a comment; WS requires TLS |
+| Hysteria2 | Supported (obfs `salamander` / `gecko`, others degrade; always writes `server-ports` for ranges or the main port) | Supported (obfs `salamander` / `gecko`; writes `port-hopping` when hopping is configured) | Commented out (`sample.conf` defines no syntax for it) |
+| TUIC v4 / v5 | Commented out | Supported: v4 as `tuic` with `token=`, v5 as `tuic-v5` with `uuid=` and `password=`; `alpn` defaults to `h3` | Commented out |
+| AnyTLS | Supported (including REALITY `public-key`/`short-id`); non-TCP transports degrade | Supported; non-TCP transports degrade | Supported on TCP only; writes `over-tls=true` or REALITY fields |
+| Snell | v4 / v5 only, `obfs` only `none` / `http` | v1–v6, `psk` required; `http`/`tls` obfs for v1–v3 and `http` only for v4/v5 (renderer writes `obfs` only when valid) | Commented out (renderer returns empty) |
+| Mieru | Supported on TCP transport with non-empty username and password positionals | Commented out | Commented out |
+| ShadowQUIC / Sudoku / TrustTunnel | Commented out | Commented out | Commented out |
+| ShadowTLS wrapper | Supported only for Shadowsocks at version 2 or 3; all other protocols degrade | Every ShadowTLS node degrades to a comment | Every ShadowTLS node degrades to a comment |
 
-The matrix lists the grammar each client can render. The server-side inbound is generated by Mihomo, whose field set does not match the client grammar: XHTTP exists only on the VLESS inbound, REALITY applies only to VMess, VLESS and Trojan, and the AnyTLS inbound offers TLS alone. VMess/Trojan XHTTP and AnyTLS REALITY therefore cannot be created in the panel; the form does not show those fields, and a direct submission is rejected by validation with the reason stated.
+For parameters with a closed value set (SS ciphers and obfs, VMess ciphers, Loon Hysteria2 obfs, Surge `flow`/`sid`/`mode`, Loon XHTTP `mode`, and similar fields), an out-of-set value degrades the whole line to a comment rather than dropping the parameter and falling back to a default. A non-empty Surge `ws-path` must start with `/`.
 
-The supported VLESS transport and security combinations in Surge are as follows ([manual](https://manual.nssurge.com/policies/vless.html)):
+### Surge VLESS combination rules
 
-| Transport | Security | Vision |
-|---|---|---|
-| RAW / TCP | none, TLS, REALITY | requires TLS, REALITY or VLESS Encryption |
-| WebSocket | none, TLS | requires VLESS Encryption |
-| gRPC | TLS, REALITY | not supported |
-| XHTTP | none, TLS, REALITY | requires VLESS Encryption |
+Surge VLESS combinations are checked against the rules below; failing combinations become comment lines:
 
-VLESS Encryption may be added to any of these combinations; HTTPUpgrade and mKCP are not supported. Under REALITY, Surge emits neither `tls=true` nor `skip-cert-verify`, and `fp` / `spx` are never emitted. Trojan and VMess REALITY remain commented out.
+| Transport | Allowed security | Vision (`flow`) requirement |
+|-----------|------------------|-----------------------------|
+| TCP / RAW (`""`/`tcp`/`raw`/`none`) | none, TLS, REALITY | requires one of TLS, REALITY or VLESS Encryption |
+| WebSocket (`ws`) | none, TLS (no REALITY) | requires VLESS Encryption; non-empty `path` must start with `/` |
+| gRPC (`grpc`) | TLS or REALITY required | Vision not supported |
+| XHTTP (`xhttp`/`splithttp`) | none, TLS, REALITY | requires VLESS Encryption |
 
-For parameters with a fixed value set (`flow`, `reality-short-id`, `grpc-mode`, `xhttp-mode`, `ws-path`, VMess `encrypt-method`, the SS cipher and `obfs`, and Loon's cipher / flow / obfs), a value outside that set degrades the entire line to a comment rather than omitting the parameter and falling back to a default. A VMess node with `scy=auto`, for example, is skipped on Surge. `encryption` values are validated only by Surge (they must match the `mlkem768x25519plus.*` format); Loon and Quantumult X do not emit the field and do not degrade the line because of it. The `extra`, `pcs` and `vcn` entries in the official mapping table are not yet mapped and are therefore omitted.
+Additional checks:
 
-Three behaviours differ from the Loon documentation examples and are retained on the basis of real-device testing: Trojan REALITY always emits `over-tls=true`; Hysteria2 emits `server-ports` for a single port (the docs use that field for port hopping only); and VMess/VLESS ShadowTLS nodes produce no policy line (the docs show examples, but the client does not implement the `shadow-tls-*` parameters). AnyTLS REALITY emits `public-key` and `short-id` as the official example does.
+- A non-empty `encryption` value other than `none` must start with `mlkem768x25519plus.`.
+- `flow` accepts only `xtls-rprx-vision` or `xtls-rprx-vision-udp443`; non-empty `sid` must be at most 16 hexadecimal digits; when `security=reality` or `pbk` is present, `pbk` must be non-empty.
+- `mode` is restricted to `gun` / `multi` for gRPC and `auto` / `packet-up` / `stream-up` / `stream-one` for XHTTP.
+- HTTPUpgrade, mKCP and other transport values are rejected outright.
 
-QX node lines follow the official `sample.conf` `[server_local]` section, which documents seven node types: shadowsocks, vmess, vless, http, socks5, trojan and anytls. Hysteria2, TUIC and Mieru have no node line in that file and are commented out with a reason. Hysteria2 is available on Loon and Surge, whose manuals document the corresponding fields.
+The Surge profile always writes a `select` policy group named `3m-ui` in `[Proxy Group]` with members `DIRECT` plus every rendered node (quoted), followed by `FINAL,3m-ui` in `[Rule]`. `[General]` is an empty section header. Commented-out nodes are never referenced by the group.
 
-> In Loon, ShadowTLS works only for Shadowsocks, expressed through the SIP003 plugin string (`plugin=shadow-tls;host=…;password=…;version=…`); only versions 2 and 3 are accepted, so a v1 node is commented out as well. Loon's node manual prints VMess and VLESS ShadowTLS examples (`over-tls=false` plus `shadow-tls-*`), but the client does not implement those parameters: the line imports, yet the handshake never reaches the server-side wrapper. VMess, VLESS, Trojan, AnyTLS and Snell nodes wrapped in ShadowTLS are therefore commented out with a reason. Surge and Quantumult X node lines carry no ShadowTLS parameter at all; nodes wrapped with it are commented out in both profiles, and the sing-box Shadowsocks outbound accepts only `obfs-local` and `v2ray-plugin`, so they are skipped there as well.
->
-> The remaining SIP003 plugins (kcptun, restls, jls) have no equivalent in any of the three clients and are handled as commented-out entries.
->
-> Loon Hysteria 2 nodes always carry `server-ports`, as Loon does not dial without the field: a hopping range is rendered as `server-ports="443,5000:6000"` (a colon separates ranges), and a single-port node falls back to the main port (`server-ports="13290"`). Surge's `port-hopping` is optional and is emitted only when hopping exists.
+### Quantumult X output boundaries
+
+`?target=quanx` (and aliases `quantumult` and `qx`) writes only `[server_local]`, with `udp-relay=true` and `tag=` on each line. `renderQuanXNode` maps `ss` to `shadowsocks=`, sets `method=none` on VLESS (`flow` becomes `vless-flow=`), writes REALITY as `reality-base64-pubkey` and `reality-hex-shortid`, and encodes ALPN as hex of length-prefixed entries (`tls-alpn=`).
+
+The output never contains `[general]`, `[dns]`, `[policy]` or `[filter_local]`.
 
 ## Share links (URI)
 
-Share links have no single specification, so each protocol is described separately: scheme, userinfo form, path and accepted parameters. The encoder emits only what the table defines; listener settings outside that grammar do not appear in the link.
+Local share URIs are built in `backend/internal/node/uri_builders.go` and `uri_extended.go` and dispatched by `ClientURIs`. Schemes and the main query keys they write are listed below (keys are written when configured unless noted otherwise):
 
-| Protocol | Grammar source | Parameters carried |
-|---|---|---|
-| Shadowsocks | SIP002 | `plugin` (simple-obfs or ShadowTLS, SIP003) |
-| Hysteria2 | the official client's `share` output | `obfs`, `obfs-password`, `sni`, `insecure`, `pinSHA256`, `ech` |
-| AnyTLS | anytls-go URI scheme document | `sni`, `insecure`; plus `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` when ShadowTLS is enabled |
-| VLESS / Trojan / TUIC | client implementations (Xray / v2rayN, TUIC clients); no normative spec | transport and TLS parameters such as `type`, `path`, `host`, `security`, `pbk`, `sid`, `flow`, `alpn`, `congestion_control`; VLESS and Trojan also carry `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` |
-| VMess | v2rayN base64(JSON) form | `net`, `path`, `host`, `tls`, `sni` inside the JSON; ShadowTLS uses `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` |
-| Snell / Sudoku / ShadowQUIC / Mieru / TrustTunnel | no upstream grammar; the panel-defined form is kept | panel fields; Snell adds `shadow-tls-password`, `shadow-tls-sni` and `shadow-tls-version` when ShadowTLS is enabled |
+| Protocol | scheme | userinfo and main parameters |
+|----------|--------|------------------------------|
+| Shadowsocks | `ss://` | SIP002 encoding; plugin in `plugin` |
+| Snell | `snell://` | No userinfo; query carries `psk` (required, error when missing), `version` (defaults to `4`), `obfs`, `obfs-host`, `mode`, `udp`; plus `shadow-tls-*` when ShadowTLS is enabled |
+| VLESS | `vless://` | UUID userinfo; `type`, `security`, `sni`, `flow`, `encryption`, `fp` (`chrome` by default when `security=tls` and unset), `pbk`, `sid`, `packetEncoding`, `path`, `host`, `serviceName`, `mode`, `alpn`; with ShadowTLS it also writes `shadow-tls-password` / `shadow-tls-version` (plus non-empty `shadow-tls-sni`) and sets `security=tls` |
+| VMess | `vmess://` | Base64-encoded JSON object (v2rayN form) with address, port, UUID, cipher and transport/TLS fields |
+| Trojan | `trojan://` | Password userinfo; `type`, `security`, `sni`, `fp`, `pbk`, `sid`, etc.; ShadowTLS fields are written in the same way as VLESS |
+| Hysteria2 | `hysteria2://` | Password userinfo; `sni` (falls back to connect host), `alpn` (defaults to `h3`), `obfs`, `obfs-password`, `insecure` / `allowInsecure` (`1` when skipping verification); configured `up` / `down` bandwidth strings are written too. Form: `hysteria2://<password>@<host>:<port>?...` with no extra path segment |
+| TUIC v4 / v5 | `tuic://` | Token-only userinfo for v4, `uuid:password` for v5; `sni`, `alpn`, `congestion_control`, `udp_relay_mode`, `insecure` / `allow_insecure` / `allowInsecure`, etc. |
+| AnyTLS | `anytls://` | `sni`, `insecure` / `allowInsecure`, `fp` and configured idle-session keys (`idle_session_check_interval`, `idle_session_timeout`, `min_idle_session`) |
+| ShadowQUIC / Mieru / Sudoku / TrustTunnel | `shadowquic://`, `mieru://`, `sudoku://`, `trusttunnel://` | No upstream link standard; keep the panel's established shapes (e.g. `mieru://user:pass@host:port?portRange=…`) for this panel and compatible parsers |
 
-A few implementation details:
+Notes:
 
-- A Hysteria2 link always carries the `/` path, as in `hysteria2://<password>@<host>:<port>/?...`. Up/down bandwidth and `alpn` are outside that grammar; they appear only in the Loon and Surge profiles (`download-bandwidth` and similar). QX emits no Hysteria2 node line.
-- The published AnyTLS grammar defines only `sni` and `insecure`. The panel also writes `fp`, which clients read as the TLS ClientHello fingerprint, as the v1.4.7 output did; `alpn` and the idle-session settings are still omitted.
-- Shadowsocks follows SIP002: ciphers without the `2022-` prefix encode `method:password` as URL-safe Base64 with padding stripped; AEAD-2022 remains unencoded and percent-escaped. A plugin follows the `/` path, and `\`, `;`, `=` and `:` in plugin values are backslash-escaped per TOR_PT rules.
-- A multi-user Shadowsocks listener issues a per-user secret. 2022 ciphers write `serverPSK:userPSK`; legacy AEAD ciphers write the user PSK alone. When the `users` keys do not match the panel username but the map has a single entry, that entry is used. When several entries exist and none matches, no key is invented: the share link fails, and the Mihomo subscription keeps the server PSK.
-- When a TUIC v4 node carries only a token, the userinfo consists of that token alone and never becomes `tuic://:token@`.
-
-Snell, Sudoku, ShadowQUIC, Mieru and TrustTunnel have no upstream specification to follow; the current form is retained for compatibility with existing subscriptions and should not be treated as a standard.
-
-Classic v2rayNG can list `tuic://` but cannot establish a QUIC connection; Clash Meta, NekoBox and Hiddify are better suited to these protocols.
+- `hysteria2URIs` builds links via `query(base, params)`, which appends `?` directly to `hysteria2://<password>@<host>:<port>` (no `/?` path segment). Configured `up` / `down` strings are included.
+- When a listener port is a range or list and cannot be represented as a single share URI, `ClientURIs` returns an error rather than picking one port.
+- `ClientURIs` does not support `naive`, `http` or `socks`; calling it for those returns `URI export is not supported for listener protocol …`.
+- Multi-user Shadowsocks listeners export a per-user secret. When the `users` map has multiple entries and none matches the panel username, no key is guessed: the share link fails, while the Mihomo YAML keeps the server-side setting.
+- `ExternalLinks` (external subscription merging) accepts only `http://` / `https://` URLs and fetches Clash/Mihomo YAML to merge its `proxies` into the **Mihomo YAML subscription** (with SSRF protection and a 2 MiB body limit). External subscriptions are not merged into Base64 link lists such as `v2ray` or `shadowrocket`. `ShareURI` and `ShareURIsJSON` saved on remote mirrors, however, enter both the YAML and link-list pipelines.

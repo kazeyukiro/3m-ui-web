@@ -9,95 +9,106 @@ Each user has a subscription URL of the form:
 
 `/api/v1/client/sub/<token>`
 
+When a custom `server.sub_path` is configured, `<sub_path>/<token>` also serves subscriptions. The full target list and short-path rules are in [Subscription formats & target](./subscription-formats).
+
 Common formats:
 
-- Default, and Clash Meta: the Mihomo client YAML.
-- `?target=v2ray` or `base64`: always Base64-encoded share links, which classic clients require.
+- With no parameter and an unmatched or Clash/Mihomo User-Agent: Mihomo YAML.
+- `?target=v2ray` or `?target=base64`: share links encoded as standard Base64.
+- `?target=shadowrocket`: share links filtered and normalized for Shadowrocket, encoded as Base64 (also returned automatically for a plain subscription URL requested with a Shadowrocket User-Agent).
 - `?target=singbox`: sing-box JSON.
-- `?target=loon`, `surge` or `quanx`: native Loon, Surge and Quantumult X configurations, with no subconverter required, where unsupported protocols are emitted as comment lines. `quanx` carries the `[server_local]` header used by Quantumult X when a configuration is imported, while `?target=qx-nodes` omits the header for a subscription.
+- `?target=loon`, `?target=surge` or `?target=quanx`: native Loon, Surge and Quantumult X output generated locally without subconverter. Unsupported protocols or out-of-set values are degraded to `# <node>: <reason>` comments; `quanx` writes the `[server_local]` section header. Headerless QX targets such as `?target=qx-nodes` do not exist in the panel and return HTTP 400.
 
-Without `?target=`, the format follows the User-Agent of the client. The complete target list, the User-Agent detection rules and the protocol matrix for the three Apple clients are documented in [Subscription formats & target](./subscription-formats).
+When `?target=` is omitted, the format follows the client's User-Agent. The complete target list, User-Agent matching order and the Apple client matrix are in [Subscription formats & target](./subscription-formats).
 
-The panel public URL should be an address that clients can reach; otherwise a copied link carries the wrong hostname.
+The panel public URL should be reachable by clients; otherwise copied links carry the wrong hostname.
 
-Rules in a subscription come from the client configuration or the routing templates. The server does not force proxying for users, and the server inbound side usually ends in a rule such as `MATCH,DIRECT`.
+Routing rules in a subscription come from **client configuration or routing templates**; the server does not forward traffic on a user's behalf, and the server inbound typically ends in a rule such as `MATCH,DIRECT`.
 
-`sub_pull_limit` is enforced on the user subscription path, as described in [Users & traffic](./users-traffic). TUIC and Hysteria2 share links include the client TLS parameters.
+`sub_pull_limit` is enforced on the user subscription path (returning HTTP 429 with `Retry-After: 3600` once the 24-hour window limit is reached). See [Users & traffic](./users-traffic).
 
 ## Subscription information page
 
-Appending `?html=1` to the subscription URL opens the **subscription information page**:
+Appending `?html=1` to a user subscription URL opens the **subscription information page**:
 
 `https://<panel-domain>/api/v1/client/sub/<token>?html=1`
 
-Opening the subscription link directly in a browser returns the client configuration selected from the User-Agent, in YAML or Base64, rather than a web page. `?html=1`, or the equivalent `?target=html`, requests the page, and `?format=info` returns the subscription metadata as JSON.
+`?target=html` and `?target=page` do the same, and `?format=info` returns JSON metadata instead of HTML. The information page is only available for user subscription tokens; a single-listener AccessToken never renders it.
 
-The page is a mobile-first single-page design that remains fully readable without JavaScript and becomes interactive with it, adding the language switch, copy toasts, collapsible notices and an animated progress bar:
+Browsers opening a bare subscription link: the panel also serves the HTML page when the `Accept` header starts with `text/html` and contains no `application/`. Typical browsers include values such as `application/xhtml+xml`, so opening the bare link usually returns YAML or Base64 according to the User-Agent. Pass `?html=1` explicitly for the page.
+
+The built-in page is a single-file HTML document that stays readable without JavaScript and adds language switching, copy toasts and notice toggles with JavaScript:
 
 | Section | Contents |
 |---------|----------|
-| Header | The page title, the username and the Chinese/English switch. |
-| Notices | The announcement list managed in the panel, with pinned notices expanded. |
-| Import card | A subscription QR code, scanned to import into Mihomo, Clash, sing-box, Shadowrocket and similar clients. |
-| One-tap import | **One-tap import Clash / Mihomo**, which launches the client and adds the subscription. |
-| Quick row | **Copy V2Ray / Base64 link** and **Copy link**, the latter copying the subscription URL. |
-| Account summary | The traffic bar, remaining traffic, expiry, upload and download totals, the IP limit and the days left. |
-| Nodes | A coloured protocol badge, the node name, protocol and security metadata such as `gRPC · TLS`, copy and raw-URI controls for each node, and a control that copies all of them. |
-| Traffic trend | A collapsible traffic history card with `1h`, `24h`, `7d`, `30d` ranges and interval selection; see [Traffic history and live rates](./traffic-history). |
+| Header | Page title (default `3m-ui 订阅`) and Chinese/English switch buttons |
+| Notice block | Managed notices; pinned items carry the `open` class and a pin badge |
+| QR card | Encodes the **bare subscription URL without `?target=`** (including `web_path`), so the scanning client fetches a format for its own User-Agent. Caption text mentions Mihomo / Clash / sing-box / Shadowrocket |
+| One-tap import | Two `<a href>` buttons: **One-tap import Clash / Mihomo** (Chinese: 一键导入 Clash / Mihomo) and **One-tap import Shadowrocket** (Chinese: 一键导入 Shadowrocket（小火箭）). No sing-box deep-link button is rendered |
+| Copy buttons | **Copy Shadowrocket subscription link** (`?target=shadowrocket`), **Copy V2Ray / Base64 link** (`?target=v2ray`) and **Copy link** (bare subscription URL) |
+| Account summary | Traffic usage and remaining, expiry, upload and download totals, IP limit, days remaining, etc. |
+| Node list | One row per share-link URI with a protocol badge, fragment name and metadata, a per-node copy button and the raw URI text, plus a "copy all" button |
+| Traffic trend | Collapsible history card with `1h`, `24h` (default active), `7d` and `30d` range buttons backed by `HistoryURL`; see [Traffic history and live rates](./traffic-history) |
 
-The CSP header is issued per response with sha256 hashes for the inline scripts and without `unsafe-inline`, so the single-file template continues to work for both the built-in page and a custom theme.
+The node list is populated from the decoded `GenerateUserBase64Subscription` links. Consequently, **protocols without share URIs (such as Naive, HTTP and SOCKS) do not appear in the node list**, even though they are included in the `?target=mihomo` YAML.
+
+The Content-Security-Policy header carries per-response sha256 hashes for the inline scripts without `unsafe-inline`, so inline scripts in both the built-in template and custom themes run.
 
 ### Interface language
 
-The page provides Chinese and English copy, and the language is resolved in the following order:
+The page has Chinese and English strings and resolves its language in this order:
 
-1. the `?lang=zh` or `?lang=en` URL parameter, which has the highest priority;
-2. the `3m-ui-sub-lang` key in browser local storage, written when the header language buttons are used;
-3. the browser language from `navigator.language`, where any value beginning with `zh` selects Chinese and everything else selects English.
+1. The `?lang=zh` or `?lang=en` URL parameter (highest priority).
+2. The `3m-ui-sub-lang` localStorage key, written when a header language button is clicked.
+3. `navigator.language` (or `userLanguage`): values starting with `zh` select Chinese, everything else selects English.
 
-`?lang=` is read only by the information page, so it is passed together with `?html=1`:
+`?lang=` is read by the page script, so pass it together with `?html=1`:
 
 `https://<panel-domain>/api/v1/client/sub/<token>?html=1&lang=en`
 
-Only `zh` and `en` are accepted, and any other value is ignored so that resolution continues with the next rule. The language buttons in the header switch the language at any time and the choice is remembered, but a `?lang=` parameter always takes precedence and also overwrites the remembered value; it should therefore be removed when a manual switch is to persist.
+Only `zh` and `en` are accepted; other values are ignored and fall through to the next rule. Clicking a language button switches the current page immediately and stores the choice, but reopening a URL that still contains `?lang=` follows the parameter again. Use a URL without `?lang=` for a persistent manual choice.
 
 ### One-tap import (deep links)
 
-| Button | Link shape | Clients |
-|--------|-----------|---------|
-| One-tap import Clash / Mihomo | `clash://install-config?url=<url-encoded subscription URL>` | Clash Meta, FlClash, Stash, … |
+The two deep links rendered by the built-in template (`base` is the bare subscription URL):
 
-The deep link carries `?target=clash`, so the client fetches its native format. It is rendered as a plain `<a href>`, which works without JavaScript; only the guiding toast is then omitted.
+| Button (English / Chinese) | Link form | Inner subscription parameter |
+|----------------------------|-----------|------------------------------|
+| One-tap import Clash / Mihomo / 一键导入 Clash / Mihomo | `clash://install-config?url=<url.QueryEscape(base + "?target=clash")>` | `?target=clash` |
+| One-tap import Shadowrocket / 一键导入 Shadowrocket（小火箭） | `shadowrocket://add/<url.QueryEscape(base + "?target=shadowrocket")>` | `?target=shadowrocket` |
 
-sing-box clients use **scan to import** on the import card, or copy the subscription link and paste it manually. `?target=singbox` remains a supported format, as described in [Subscription formats & target](./subscription-formats); only the sing-box deep-link button has been removed from the built-in page.
+Both are plain `<a href>` elements, so clicking them works without JavaScript (only the toast is omitted). `SingboxDeepLink` (`sing-box://import-remote?url=...` with encoded inner query) remains available in the ViewModel for custom templates, but the built-in HTML does not render a sing-box button. sing-box users can paste the `?target=singbox` link manually.
 
 ### Notice block
 
-Notices are maintained under **Settings → Subscription page → Notice block**, one per line:
+Notices are edited under **Settings → Subscription page → Notice block**, one per line. The parser (`parseNotices`) accepts:
 
 ```
-[*]date|title|details
+date|title|details
+*date|title|details
+|title|details
 ```
 
-- A leading `*` marks the notice as pinned, with its details expanded by default.
-- The date may be omitted, leaving `|title|details`.
-- Lines starting with `#` are comments and are never shown.
-- At most **20** notices are kept, and over-long titles and details are truncated by character.
+- A leading `*` marks the notice as pinned (the `*` is stripped and surrounding whitespace trimmed). Square brackets are not part of the syntax; do not write `[*]`.
+- Each line is split on `|` into at most three fields: three fields map to date, title and details; two fields map to date and title (not title and details); one field is the title. To omit the date, write `|title|details`.
+- Empty lines and lines starting with `#` after trimming are skipped. Lines whose title and details are both empty are dropped.
+- At most the first **20** entries are kept. Newlines and tabs are replaced with spaces and each field is truncated by Unicode rune count: date at most 24 characters, title at most 120 and details at most 500.
 
-The legacy single **Announcement** field still serves as a fallback: when the notice block is empty and the legacy field is set, that notice is shown as pinned. The notice block should be adopted, and the legacy field cleared afterwards.
+The legacy single **Announcement** (`Announce`) field is the fallback: when the notice block is empty and the legacy field is non-empty, it is displayed as one pinned title-only notice.
 
-### Subscription page settings
+### Subscription page settings and custom templates
 
-The following items under **Settings → Subscription page** affect the information page:
+Items under **Settings → Subscription page** that affect the information page:
 
 | Setting | Description |
 |---------|-------------|
-| Page title | The title shown in the page header. |
-| Support link | An optional support link, for example a Telegram account; the built-in page no longer renders it, and only custom templates read `SubSupportURL`. |
-| Announcement | A single notice, used as the fallback for the notice block. |
-| Notice block | The multi-notice editor, using the format above. |
-| Page template | A directory containing a custom HTML template (`index.html` or `sub.html`); an empty value uses the built-in page. |
+| Page title | Page heading. A custom value also sets `Profile-Title`; an empty or default title makes `Profile-Title` fall back to the user's remark or username |
+| Support link | Written to the `Support-Url` response header. The built-in HTML does not render it; custom templates can read `SubSupportURL` |
+| Announcement | Legacy single notice; written to the `Announce` response header and used as notice-block fallback |
+| Notice block | Multi-line notice text in the format above |
+| Encrypt URI list | Whether `target=uri` / `raw` outputs Base64 by default; on by default |
+| Page template | Custom theme directory (`theme_dir`); empty selects the built-in page |
 
-### Custom templates
+A custom template directory must be an absolute subdirectory of `/var/lib/3m-ui/themes`, `/etc/3m-ui/themes` or `/usr/local/share/3m-ui/themes` (`sanitizeThemeDir` and `allowedThemeRoots` reject anything else). The loader looks for `index.html` and then `sub.html` in that directory and parses it with Go's `html/template`, executing it against `ViewModel`. When the directory is empty or contains neither file, it falls back to the built-in template.
 
-The built-in ViewModel only adds fields: every existing field is preserved, and the fields of the new page, such as node name and protocol metadata, notices, deep links, days remaining and the history endpoint `HistoryURL`, are additions, so older custom templates continue to render unchanged. `HistoryURL` already carries the current user's subscription token, so a template can request it directly; the response structure matches the panel history endpoint, as described in [Traffic history and live rates](./traffic-history).
+The ViewModel is extended additively and includes fields such as `URIItems` (`Name`, `Meta`, `Protocol`, `ProtocolKey`, `URI`, `Index`), `Notices`, `SubShadowrocketURL`, `ShadowrocketDeepLink`, `SingboxDeepLink` and `HistoryURL`. `HistoryURL` already contains the user's subscription token and returns the same JSON structure as the panel history endpoint.

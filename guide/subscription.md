@@ -9,20 +9,23 @@ description: 3m-ui · 订阅
 
 `/api/v1/client/sub/<token>`
 
+配置自定义 `server.sub_path` 后也可使用 `<sub_path>/<token>`，完整 target 清单与短路径规则见 [订阅格式与 target](./subscription-formats)。
+
 常见格式：
 
-- 默认或 Clash Meta：Mihomo 客户端的 YAML。
-- `?target=v2ray` 或 base64：分享链接的 Base64 编码。
+- 不带参数且 UA 未命中特定客户端（或 UA 属于 Clash/Mihomo）：Mihomo YAML。
+- `?target=v2ray` 或 `?target=base64`：分享链接的标准 Base64 编码。
+- `?target=shadowrocket`：经 Shadowrocket 协议筛选与参数整理后的分享链接 Base64 编码（Shadowrocket UA 访问不带 `target` 的普通地址时也会自动返回该格式）。
 - `?target=singbox`：sing-box JSON。
-- `?target=loon`、`surge` 或 `quanx`：Loon、Surge、Quantumult X 的原生配置，不依赖 subconverter，不支持的协议以注释行降级。`quanx` 带 `[server_local]` 段头，适用于 QX 的「导入配置」；`?target=qx-nodes` 不带段头，适用于「添加节点订阅」。
+- `?target=loon`、`?target=surge` 或 `?target=quanx`：Loon、Surge、Quantumult X 的原生配置，不依赖 subconverter。不支持或参数越界的节点以 `# 节点名: 原因` 注释行降级；`quanx` 输出带 `[server_local]` 段头的完整节点段。面板不支持 `?target=qx-nodes` 这类无段头 target，传入后返回 HTTP 400。
 
-不带 `?target=` 时，按客户端 UA 自动选择格式。完整的 target 清单、UA 识别规则和三家 Apple 客户端的协议支持矩阵见 [订阅格式与 target](./subscription-formats)。
+不带 `?target=` 时按客户端 UA 自动选择格式。完整的 target 清单、UA 识别顺序和 Apple 客户端协议支持矩阵见 [订阅格式与 target](./subscription-formats)。
 
 面板公网 URL 应设为客户端能够访问的地址，否则复制出的链接主机名可能不正确。
 
 订阅内容中的分流规则来自**客户端配置或路由模板**，并不是服务端代替用户转发；服务端入站侧通常配置为 `MATCH,DIRECT` 一类的落地规则。
 
-`sub_pull_limit` 在订阅路径上生效，见 [用户与流量](./users-traffic)。TUIC 和 Hysteria2 的分享链接会带上客户端的 TLS 参数。
+`sub_pull_limit` 在用户订阅路径上生效（24 小时窗口达到上限时返回 429 并带 `Retry-After: 3600`），见 [用户与流量](./users-traffic)。
 
 ## 订阅信息页
 
@@ -30,74 +33,82 @@ description: 3m-ui · 订阅
 
 `https://<面板域名>/api/v1/client/sub/<token>?html=1`
 
-浏览器直接打开订阅链接时，会按客户端 UA 返回配置文件（YAML 或 Base64），而不是网页。需要信息页时应带上 `?html=1`，`?target=html` 效果相同。以程序方式获取订阅元信息可以使用 `?format=info`，返回 JSON。
+`?target=html` 或 `?target=page` 效果相同。`?format=info` 返回 JSON 元信息而不是 HTML。信息页只对用户订阅 Token 开放，单监听器 AccessToken 不会渲染信息页。
 
-信息页采用**移动优先**的单页设计，禁用 JavaScript 也能完整阅读；启用 JavaScript 后可以获得完整交互，包括语言切换、复制提示、公告展开和进度条动画：
+关于浏览器直接访问：面板在请求头 `Accept` 以 `text/html` 开头且不含 `application/` 时也返回信息页。常规浏览器的 `Accept` 通常同时包含 `application/xhtml+xml` 等值，因此直接打开订阅链接一般会按 UA 返回 YAML 或 Base64，而不是信息页；需要网页时显式带上 `?html=1`。
+
+内置信息页为单文件 HTML，禁用 JavaScript 时主要内容仍可读，启用 JavaScript 后提供语言切换、复制提示、公告展开等交互：
 
 | 区域 | 内容 |
 |------|------|
-| 头部 | 页面标题、用户名、中文 / English 切换 |
-| 公告区块 | 面板维护的公告列表，置顶公告默认展开 |
-| 导入卡 | 订阅二维码，扫码导入（Mihomo / Clash / sing-box / Shadowrocket 等） |
-| 一键导入 | **One-tap import Clash / Mihomo**，点击直接拉起客户端添加订阅 |
-| 快捷行 | **复制 V2Ray / Base64 链接**、**复制链接**（订阅 URL） |
-| 账号摘要 | 流量进度条、剩余流量、到期时间、上传 / 下载、IP 限制、剩余天数 |
-| 节点列表 | 协议彩色徽章、节点名称、协议 · 安全特性（如 `gRPC · TLS`）、单节点复制、展开原始 URI、全部复制 |
-| 流量趋势 | 可折叠的流量历史卡片，支持 `1h`、`24h`、`7d`、`30d` 与聚合间隔切换，见 [流量历史与实时速率](./traffic-history) |
+| 头部 | 页面标题（默认 `3m-ui 订阅`）、中文 / English 切换按钮 |
+| 公告区块 | 公告区块列表；置顶公告带 `open` 展开样式和「置顶」标记 |
+| 二维码卡 | 二维码编码的是**不带 `?target=` 的基础订阅 URL**（含 `web_path`），由扫码客户端按自身 UA 获取格式；说明文字标注支持 Mihomo / Clash / sing-box / Shadowrocket |
+| 一键导入 | 两个 `<a href>` 按钮：**One-tap import Clash / Mihomo**（中文「一键导入 Clash / Mihomo」）与 **One-tap import Shadowrocket**（中文「一键导入 Shadowrocket（小火箭）」），不使用 sing-box deep-link 按钮 |
+| 复制按钮 | **复制 Shadowrocket 订阅链接**（`?target=shadowrocket`）、**复制 V2Ray / Base64 链接**（`?target=v2ray`）、**复制链接**（基础订阅 URL） |
+| 账号摘要 | 流量使用与剩余、到期时间、上传 / 下载、IP 限制、剩余天数等 |
+| 节点列表 | 每条来自分享链接列表的节点显示协议徽章、链接名称与元信息、单条复制按钮和原始 URI 文本，并提供「全部复制」按钮 |
+| 流量趋势 | 可折叠的历史流量卡片，时间范围按钮为 `1h`、`24h`（默认选中）、`7d`、`30d`，数据接口为 `HistoryURL`，见 [流量历史与实时速率](./traffic-history) |
 
-页面的 CSP 会按响应为内联脚本注入 sha256 哈希，**不使用** `unsafe-inline`，因此单文件模板（含自定义主题）中的脚本可以正常执行。
+节点列表的数据来源是 `GenerateUserBase64Subscription` 解码出的分享链接。因此**没有分享 URI 的协议（如 Naive、HTTP、SOCKS）不会出现在信息页的节点列表里**，即使这些协议能够正常出现在 `?target=mihomo` 的 YAML 中。
+
+页面的 CSP 响应头按当次响应为内联脚本生成 sha256 哈希，**不使用** `unsafe-inline`，因此内置页面与自定义主题的内联脚本均可执行。
 
 ### 界面语言
 
 信息页内置中文与 English 两套文案，显示语言按以下顺序决定：
 
 1. URL 参数 `?lang=zh` 或 `?lang=en`，优先级最高。
-2. 浏览器本地存储 `3m-ui-sub-lang`，在页面头部点击语言按钮后写入。
-3. 浏览器语言 `navigator.language`，以 `zh` 开头视为中文，其余视为英文。
+2. 浏览器本地存储键 `3m-ui-sub-lang`，点击语言按钮时写入。
+3. 浏览器 `navigator.language`（或 `userLanguage`），以 `zh` 开头视为中文，其余视为英文。
 
-`?lang=` 只由信息页读取，因此在 URL 中指定语言时需要同时带上 `?html=1`：
+`?lang=` 由前端脚本读取，指定语言时建议与 `?html=1` 一起使用：
 
 `https://<面板域名>/api/v1/client/sub/<token>?html=1&lang=en`
 
-该参数只接受 `zh` 和 `en`，其他值会被忽略，继续按后续规则判断。头部的「中文 / English」按钮可以随时切换，选择会被记住；但访问时带有 `?lang=` 则始终以参数为准，并会把该语言写入记忆值，若希望手动切换长期生效，需要去掉该参数。
+只有 `zh` 和 `en` 会被接受，其他值被忽略并继续按后续规则判断。点击头部的语言按钮会立即切换当前页面语言并写入本地存储，但下次重新打开带 `?lang=` 的地址时仍以参数为准；若希望手动选择长期保留，请访问不带 `?lang=` 的地址。
 
 ### 一键导入（deep-link）
 
-| 按钮 | 链接形式 | 适用客户端 |
-|------|----------|------------|
-| One-tap import Clash / Mihomo | `clash://install-config?url=<订阅 URL 编码>` | Clash Meta、FlClash、Stash 等 |
+内置模板渲染的两个 deep-link 如下：
 
-deep-link 中的订阅 URL 带有 `?target=clash`，客户端拉取到的就是其原生格式。链接同时以 `<a href>` 直接输出，JavaScript 不可用时点击仍然有效，只是缺少引导提示。
+| 按钮（英文文案 / 中文文案） | 链接形式（`base` 为基础订阅 URL） | 内部订阅参数 |
+|------------------------------|-----------------------------------|--------------|
+| One-tap import Clash / Mihomo / 一键导入 Clash / Mihomo | `clash://install-config?url=<url.QueryEscape(base + "?target=clash")>` | `?target=clash` |
+| One-tap import Shadowrocket / 一键导入 Shadowrocket（小火箭） | `shadowrocket://add/<url.QueryEscape(base + "?target=shadowrocket")>` | `?target=shadowrocket` |
 
-sing-box 客户端可以使用导入卡的**扫码导入**，或手动复制订阅链接后粘贴。`?target=singbox` 仍是受支持的格式，见 [订阅格式与 target](./subscription-formats)，只是内置页面不再提供 sing-box 的 deep-link 按钮。
+两个链接都以普通 `<a href>` 输出，JavaScript 不可用时点击同样有效（只少了提示 toast）。`SingboxDeepLink` 字段（`sing-box://import-remote?url=...&target=singbox` 形态，内层参数同样编码）仍存在于 ViewModel 中供自定义模板使用，但内置 HTML 不渲染 sing-box 按钮。sing-box 客户端可以手动粘贴 `?target=singbox` 链接。
 
 ### 公告区块
 
-公告在「系统设置 → 订阅页 → 公告区块」中维护，每行一条，格式为：
+公告在「系统设置 → 订阅页 → 公告区块」中维护，每行一条。解析规则（`parseNotices`）如下：
 
 ```
-[*]日期|标题|详情
+日期|标题|详情
+*日期|标题|详情
+|标题|详情
 ```
 
-- 行首的 `*` 表示置顶，详情默认展开。
-- 日期可以省略，写成 `|标题|详情` 即可。
-- `#` 开头的行是注释，不会显示。
-- 最多 **20** 条，标题或详情过长时会按字数截断。
+- 行首的 `*` 表示置顶（解析时去掉 `*` 并去除前后空白），**不需要方括号**；不要写成 `[*]`。
+- 每行按 `|` 最多切分为 3 段：3 段时依次为日期、标题、详情；2 段时依次为日期、标题（不是标题和详情）；1 段时作为标题。日期可留空写成 `|标题|详情`。
+- 空行以及去除首尾空白后以 `#` 开头的行会被跳过；标题和详情同时为空时该行不显示。
+- 最多保留前 **20** 条。每段先去除换行和制表符等空白，再按 Unicode 字符数截断：日期最多 24 字、标题最多 120 字、详情最多 500 字。
 
-旧的「订阅公告」（单条）仍作为公告区块的兜底：公告区块为空而旧公告非空时，显示该条并置顶。建议迁移到公告区块后清空旧字段。
+旧的单条「订阅公告」（`Announce`）作为兜底：当公告区块为空且旧公告非空时，旧公告会作为一条置顶标题项显示（不带详情段）。
 
-### 订阅页设置
+### 订阅页设置与自定义模板
 
 「系统设置 → 订阅页」下与信息页相关的项：
 
 | 设置 | 说明 |
 |------|------|
-| 页面标题 | 信息页头部显示的标题。 |
-| 支持链接 | 可选的支持链接，例如 Telegram 客服。内置页面已不再渲染，只有自定义模板仍可通过 `SubSupportURL` 读取。 |
-| 订阅公告 | 单条公告，作为公告区块的兜底。 |
-| 公告区块 | 编辑多条公告，格式见上文。 |
-| 订阅页模板 | 自定义 HTML 模板所在目录，使用 `index.html` 或 `sub.html`；留空时使用内置页面。 |
+| 页面标题 | 信息页标题；自定义标题同时影响 `Profile-Title` 响应头，留空或默认值时 `Profile-Title` 回落到用户备注或用户名 |
+| 支持链接 | 写入响应头 `Support-Url`；内置 HTML 不渲染该链接，自定义模板可通过 `SubSupportURL` 读取 |
+| 订阅公告 | 单条旧公告，同时写入响应头 `Announce` 并作为公告区块兜底 |
+| 公告区块 | 多条公告文本，格式见上一节 |
+| 加密 URI 列表 | 控制 `target=uri` / `raw` 默认是否输出 Base64，默认开启 |
+| 订阅页模板 | 自定义模板目录（`theme_dir`），留空使用内置模板 |
 
-### 自定义模板
+自定义模板目录必须是 `/var/lib/3m-ui/themes`、`/etc/3m-ui/themes` 或 `/usr/local/share/3m-ui/themes` 三者之一的绝对子目录（`sanitizeThemeDir` 与 `allowedThemeRoots` 会拒绝其他路径）。面板在该目录中按顺序查找 `index.html`、`sub.html`，找到后用 Go `html/template` 直接加载并以 `ViewModel` 执行；目录为空或未找到这两个文件时回落到内置模板。
 
-内置模板的 ViewModel **只增不减**：既有字段全部保留，新增字段（节点名称与协议 meta、公告列表、deep-link、剩余天数、历史接口地址 `HistoryURL` 等）均为增量，旧的自定义模板无需改动即可继续渲染。`HistoryURL` 已包含当前用户的订阅 token，模板可直接请求，返回结构与面板历史接口一致，见 [流量历史与实时速率](./traffic-history)。
+ViewModel 为增量扩展：除旧字段外还包含 `URIItems`（`Name`、`Meta`、`Protocol`、`ProtocolKey`、`URI`、`Index`）、`Notices`、`SubShadowrocketURL`、`ShadowrocketDeepLink`、`SingboxDeepLink`、`HistoryURL` 等字段，可供自定义模板直接使用。`HistoryURL` 已包含当前用户的订阅 token，模板可直接请求，返回结构与面板历史接口一致。
