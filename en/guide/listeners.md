@@ -95,6 +95,17 @@ Naive is a Chromium/Cronet-based HTTP/QUIC tunnel protocol. Its fields follow th
 - The default stable Mihomo `v1.19.35` distributed with the project **does not** include Naive. A Naive listener requires a Naive-capable core build (e.g. MetaCubeX/mihomo `Prerelease-Alpha`), selected with `THREE_M_UI_MIHOMO_BINARY`.
 - Firewall rules must match `network`: open TCP for `tcp` and UDP for `udp` (QUIC).
 
+### Subscription and client export for Naive
+
+Naive has no standard upstream share-URI scheme, and the panel does not invent one: `NaiveCompiler.BuildShare` produces only `ClientYAML` (`type: naive`) with an empty `Share.URI`, and `ClientURIs` has no `naive` branch. The distribution consequences are:
+
+- **Formats that carry Naive**: Mihomo / Clash Meta YAML (`?target=mihomo`, including AccessToken YAML) and sing-box JSON (`?target=singbox`). sing-box requires TLS on `naive` outbounds, so plaintext HTTP-mode nodes (tcp-only without a certificate) are skipped there, and the client needs a sing-box build with `with_naive_outbound`.
+- **Formats that do not carry Naive**: the share-link lists (`?target=v2ray` / `base64` / `uri` / `raw`), the Shadowrocket Base64 subscription (`?target=shadowrocket`, including Shadowrocket User-Agent detection) and the subscription information page's node list omit Naive. Loon, Surge and Quantumult X profiles are built from the same share-link list, so they contain neither a Naive line nor a Naive skip comment.
+- **Empty-list errors**: when a user is bound only to listeners without share URIs, URI-list-based endpoints return HTTP 422. The Shadowrocket 422 error message suggests `?target=mihomo` (or `?target=singbox`). Users who also have compatible nodes receive the remaining links normally with status 200.
+- **Single-node API**: `GET /api/v1/nodes/{id}/uri` returns an empty `uris` array for Naive and supplies the Mihomo client YAML in `client_yaml` (address, port, `username`, `password`, SNI or self-signed `ca`, etc.). The admin Share → URI tab renders only `uris` and shows an error-free empty-state hint; read `client_yaml` via the API or a YAML subscription when configuring a client manually.
+
+The full matrix is documented in [Subscription formats & target](./subscription-formats#how-naive-nodes-behave-across-clients).
+
 ## Protocol and transport limits
 
 Inbound fields map directly onto the Mihomo listener structs, and some combinations that exist in client grammar have no server-side counterpart:

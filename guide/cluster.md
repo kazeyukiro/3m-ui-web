@@ -26,11 +26,12 @@ title: 多机节点
 | 格式 | 入口 |
 | --- | --- |
 | Clash / Mihomo | 订阅链接默认输出，或 `?target=clash` |
-| v2ray / BASE64 | `?target=v2ray`（v2rayN / v2rayNG 自动识别） |
+| Shadowrocket | `?target=shadowrocket`（Shadowrocket UA 访问普通订阅地址时自动识别） |
+| v2ray / BASE64 | `?target=v2ray`（v2rayNG 等 UA 自动识别） |
 | sing-box | `?target=singbox` |
-| Loon / Surge / Quantumult X | `?target=loon` / `surge` / `quanx`；QX 不带段头的节点片段用 `?target=qx-nodes` |
+| Loon / Surge / Quantumult X | `?target=loon` / `surge` / `quanx`（Quantumult X 输出带 `[server_local]` 段头，面板不支持 `?target=qx-nodes`） |
 
-镜像节点名带有 `R<远端ID>-` 前缀，避免与本机节点重名。即使用户只绑定了镜像、没有本机节点，也能获得全部格式的订阅。
+YAML 与 sing-box 中的镜像节点名带有 `R<远端ID>-` 前缀以避免与本机节点重名；Base64 分享链接列表直接追加镜像保存的 `ShareURI` 和 `ShareURIsJSON`，保留上游链接自身的标签。镜像 URI 仍会经过各格式的协议筛选（例如进入 `shadowrocket` 列表前会剔除不支持的 scheme 与 TUIC v4 token 链接）。即使用户只绑定了镜像、没有本机节点，也能获得对应格式的订阅（前提是该格式能处理镜像中存在的协议）。
 
 ## 停用与删除
 

@@ -97,6 +97,17 @@ Naive 是基于 Chromium/Cronet 的 HTTP/QUIC 隧道协议，字段与 Mihomo �
 - 项目默认分发的稳定版 Mihomo `v1.19.35` **不含** Naive 实现。启用 Naive 入站需要带 Naive 支持的内核构建（例如 MetaCubeX/mihomo `Prerelease-Alpha`），通过 `THREE_M_UI_MIHOMO_BINARY` 指定外部内核路径。
 - 防火墙放行需与 `network` 一致：`tcp` 放行 TCP，`udp`（QUIC）放行 UDP。
 
+### Naive 的订阅与客户端分发
+
+Naive 没有统一的上游分享 URI 规范，面板不为其编造链接：`NaiveCompiler.BuildShare` 只生成 `ClientYAML`（`type: naive`），`Share.URI` 为空；`ClientURIs` 也不包含 `naive` 分支。由此带来以下分发差异：
+
+- **可下发 Naive 的订阅**：Mihomo / Clash Meta YAML（`?target=mihomo`，包括 AccessToken 的 YAML 输出）和 sing-box JSON（`?target=singbox`）。sing-box 要求 `naive` outbound 强制启用 TLS，明文 HTTP 模式（无证书纯 `tcp`）节点在 sing-box 导出中被跳过，且客户端须为带 `with_naive_outbound` 的构建。
+- **不含 Naive 的订阅**：`?target=v2ray` / `base64` / `uri` / `raw` 分享链接列表、`?target=shadowrocket` 的 Shadowrocket Base64 订阅（含 Shadowrocket UA 自动识别），以及订阅信息页的节点列表，都不包含 Naive。Loon、Surge、Quantumult X 订阅从同一份分享链接列表构建，因此同样不会出现 Naive（连注释行也不会生成）。
+- **空列表报错**：当用户只绑定了无分享 URI 的监听器时，上述基于 URI 列表的接口返回 HTTP 422。Shadowrocket 订阅的 422 错误信息会建议使用 `?target=mihomo`（或 `?target=singbox`）作为替代；带其他兼容协议节点的用户不受影响，正常拿到其余链接。
+- **单节点接口**：`GET /api/v1/nodes/{id}/uri` 对 Naive 返回空 `uris` 数组，并在 `client_yaml` 中给出 Mihomo 客户端 YAML（含地址、端口、`username`、`password`、SNI 或自签证书 `ca` 等）。管理端「分享 / 订阅 → URI」页签只展示 `uris` 并提示无法生成链接，手动配置客户端参数时需读取该接口的 `client_yaml` 或订阅 YAML。
+
+协议取舍的完整说明见 [订阅格式与 target](./subscription-formats#naive-节点的跨客户端处理)。
+
 ## 协议与传输的组合限制
 
 面板的入站字段与 Mihomo 的 listener 结构一一对应。有些组合在客户端语法中存在，服务端并不提供：
