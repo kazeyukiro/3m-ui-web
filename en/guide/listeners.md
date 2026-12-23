@@ -14,8 +14,8 @@ Creation and editing share one dialog, divided into six tabs:
 | Tab | Contents |
 |-----|----------|
 | Basics | Enabled state, remark (the listener name), deploy target, protocol, bind address, port, traffic multiplier, and the UDP switch where the protocol supports it. |
-| Protocol | Protocol-specific settings, such as the VLESS flow, the Shadowsocks cipher and password, and the Hysteria2 bandwidth and obfuscation. |
-| Stream | Transport layer and its parameters: WebSocket path, gRPC service name, XHTTP and mKCP options. |
+| Protocol | Protocol-specific settings, such as the VLESS flow, the Shadowsocks cipher and password, and the Hysteria2 bandwidth. |
+| Stream | Transports available to the current protocol and their parameters; see [Stream tab](#stream-tab). |
 | Security | Security layer and certificates: TLS, REALITY, ShadowTLS, ResTLS, JLS, TLS Mirror and Realm. |
 | Sniffing | Informational only. Mihomo listeners have no per-node sniffing fields; domain sniffing is handled by the panel-wide sniffer configuration. |
 | Advanced | Public host and port, SNI, client fingerprint and ALPN. HTTP and SOCKS inbounds omit the last three. |
@@ -25,6 +25,31 @@ The deploy target is fixed to the local panel. Each 3m-ui instance manages its o
 When validation fails on submit, the dialog switches to the tab containing the first invalid field and shows the message beneath it.
 
 Changing the protocol clears protocol-specific settings and applies the new protocol's defaults; for VLESS the default REALITY target `www.un.org:443` is filled in again. The remark, port, bind address, enabled state, UDP switch, traffic multiplier, public host and port, SNI, client fingerprint and ALPN belong to the node and are retained.
+
+## Stream tab
+
+The Stream tab lists the transports the current protocol supports, and only one stream transport can be active. Switching clears fields owned by the previous transport, so saved configurations carry no stale `ws`, `grpc`, `xhttp`, `mkcp` or `mekya` keys.
+
+| Protocol | Transports | Other parameters on the tab |
+|----------|------------|-----------------------------|
+| VLESS | TCP, WebSocket, gRPC, XHTTP | XHTTP options. XTLS Vision (`xtls-rprx-vision`) applies to TCP only and is cleared when another transport is chosen |
+| VMess | TCP, WebSocket, gRPC, mKCP, Mekya | mKCP and Mekya options |
+| Trojan | TCP, WebSocket, gRPC | None |
+| Shadowsocks | Fixed TCP (optional UDP) | simple-obfs, KCP Tun and mux options |
+| Snell | Fixed TCP | Version 6 uses `mode` (`default`, `unshaped`, `unsafe-raw`); v1–v5 use simple-obfs (`http`, `tls`), with mode and host set together |
+| Hysteria2 | Fixed QUIC (UDP) | Obfuscation mode and password; `gecko` also exposes maximum and minimum packet sizes |
+| TUIC, ShadowQUIC | Fixed QUIC (UDP) | None; parameters are on the Protocol tab |
+| Mieru | TCP or UDP | None |
+| Sudoku | Fixed TCP, HTTPMask enabled by default | HTTPMask switch, mode (`legacy`, `stream`, `poll`, `auto`, `ws`) and path prefix |
+| Naive | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
+| TrustTunnel | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
+| AnyTLS, HTTP, SOCKS | No stream transport layer | A note describing the protocol's native transport |
+
+- mKCP listens on UDP. The port must be open for UDP, and mKCP cannot be combined with WebSocket, gRPC or Mekya.
+- Mekya inbounds run over TCP. The exported `mekya-opts` has no inbound field for `url`, so the converter leaves it empty and it has to be filled in on the client.
+- When several Shadowsocks transport wrappers are enabled, only one `plugin` is exported and the tab lists the ones that are overridden. A mismatch between the two ends prevents connections, so enable one wrapper only.
+- Naive and TrustTunnel certificates and private keys are configured on the Security tab: Naive requires them when UDP is checked and may run plaintext with TCP only; TrustTunnel always requires them.
+- TrustTunnel's `network` is written to the server configuration, so checking UDP enables HTTP/3.
 
 ## One-click node
 
@@ -84,7 +109,7 @@ Snell is a plaintext protocol; TLS is provided by the shadow-tls, res-tls or jls
 | `udp` | UDP over TCP, enabled by default when a Snell inbound is created. |
 | `shadow-tls` / `res-tls` / `jls-config` | At most one may be enabled; the core also rejects more than one at startup. |
 
-The panel applies these rules on save, and the messages match the core's own startup errors, so a configuration that cannot take effect is not written.
+The panel applies these rules on save, and the messages match the core's own startup errors, so a configuration that cannot take effect is not written. Version 6 `mode` is exported in client YAML and share links; v1–v5 exports omit the field.
 
 ## Naive inbound
 
@@ -94,6 +119,7 @@ Naive is a Chromium/Cronet-based HTTP/QUIC tunnel protocol. Its fields follow th
 - Panel-generated self-signed certificates are valid for **365 days**. Chromium-based clients (Mihomo / sing-box Naive uses Cronet) reject certificates valid for more than 398 days with `cert validity too long`, so multi-year self-signed certificates are not used.
 - The default stable Mihomo `v1.19.35` distributed with the project **does not** include Naive. A Naive listener requires a Naive-capable core build (e.g. MetaCubeX/mihomo `Prerelease-Alpha`), selected with `THREE_M_UI_MIHOMO_BINARY`.
 - Firewall rules must match `network`: open TCP for `tcp` and UDP for `udp` (QUIC).
+- On client export, an empty or IP `sni` is replaced by the certificate SAN, so a self-signed certificate is verified against the identity it carries.
 
 ### Subscription and client export for Naive
 
@@ -110,7 +136,7 @@ The full matrix is documented in [Subscription formats & target](./subscription-
 
 Inbound fields map directly onto the Mihomo listener structs, and some combinations that exist in client grammar have no server-side counterpart:
 
-- XHTTP exists only on the VLESS inbound. The VMess and Trojan inbound structs have no xhttp field, so the form does not offer it and a direct submission is rejected with an explanation.
+- XHTTP exists only on the VLESS inbound, mKCP and Mekya only on VMess, and WebSocket and gRPC on VLESS, VMess and Trojan. The form lists transports per protocol and rejects unsupported ones on direct submission.
 - REALITY applies only to VMess, VLESS and Trojan. The AnyTLS inbound has TLS and wrapper fields such as ShadowTLS, res-tls and JLS, but no reality configuration.
 - Loon renders ShadowTLS only for Shadowsocks, through the SIP003 plugin string. VMess, VLESS and every other protocol that carries ShadowTLS are emitted as comments instead, because the client does not implement those fields.
 - Surge and Quantumult X have no ShadowTLS parameters, and the sing-box Shadowsocks outbound accepts only obfs-local and v2ray-plugin. Nodes using ShadowTLS are omitted from those subscriptions, and the export result records the reason.

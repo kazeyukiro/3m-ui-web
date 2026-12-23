@@ -13,7 +13,7 @@ GitHub OAuth can optionally be used for admin panel login. Password login and TO
 
    `https://<panel-public-domain>/api/v1/auth/oauth/github/callback`
 
-   The value is the panel's `public_url` followed by that fixed path, falling back to the request host when `public_url` is unset, and it must match the GitHub App registration exactly.
+   The value is the panel's `public_url` followed by that fixed path, falling back to the request host when `public_url` is unset, and it must match the GitHub App registration exactly. A bare host in `public_url` is completed with the scheme and port of the current request.
 
 3. In the panel, open **Settings → Security & backup → GitHub OAuth**:
    - Enter the **Client ID** and **Client Secret**.

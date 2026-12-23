@@ -21,7 +21,7 @@ Common formats:
 
 When `?target=` is omitted, the format follows the client's User-Agent. The complete target list, User-Agent matching order and the Apple client matrix are in [Subscription formats & target](./subscription-formats).
 
-The panel public URL should be reachable by clients; otherwise copied links carry the wrong hostname.
+The panel public URL should be reachable by clients; otherwise copied links carry the wrong hostname or port. A bare host is completed from the request's scheme and port; see [Panel config](./panel-config).
 
 Routing rules in a subscription come from **client configuration or routing templates**; the server does not forward traffic on a user's behalf, and the server inbound typically ends in a rule such as `MATCH,DIRECT`.
 

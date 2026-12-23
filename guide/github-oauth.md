@@ -13,7 +13,7 @@ title: GitHub OAuth
 
    `https://<面板公网域名>/api/v1/auth/oauth/github/callback`
 
-   该地址由面板的 `public_url` 拼接固定路径得到，未配置 `public_url` 时回退到请求的 host，必须与 GitHub App 中登记的地址完全一致。
+   该地址由面板的 `public_url` 拼接固定路径得到，未配置 `public_url` 时回退到请求的 host，必须与 GitHub App 中登记的地址完全一致。`public_url` 只填域名时，按当前访问的协议与端口补全。
 
 3. 在面板的「系统设置 → 安全与备份 → GitHub OAuth」中完成配置：
    - 填写 Client ID 与 Client Secret。

@@ -67,7 +67,7 @@ An existing Nginx or Caddy can be kept in front of the panel by binding it to `1
 
 Self-managed certificates should be placed under `/etc/3m-ui/` or `/var/lib/3m-ui/` so that they are included in backups together with the database and keys. DNS records, validation ports, firewall rules and cloud security groups must match the access method in use.
 
-SSL settings take effect only after the panel is restarted, because `ListenTLS` is read at startup. `public_url` should be set to the base URL that clients use: subscription links, OAuth callbacks and share links are all generated from it.
+SSL settings take effect only after the panel is restarted, because `ListenTLS` is read at startup. `public_url` should be set to the base URL that clients use, including the port when it is not 80 or 443: subscription links, OAuth callbacks and share links are all generated from it.
 
 ### Versions and channels
 
@@ -213,7 +213,7 @@ Release validation should cover both architectures, first boot, a running core, 
 
 ## Subscription path and port
 
-The optional `server.sub_path` (for example `/sub`) and `server.sub_port` can be set in `/etc/3m-ui/config.yaml`, or through `THREE_M_UI_SUB_PATH` and `THREE_M_UI_SUB_PORT`. The legacy `/api/v1/client/sub/:token` route continues to work. `public_url` should be set to the base URL used by clients.
+The optional `server.sub_path` (for example `/sub`) and `server.sub_port` can be set in `/etc/3m-ui/config.yaml`, or through `THREE_M_UI_SUB_PATH` and `THREE_M_UI_SUB_PORT`. The legacy `/api/v1/client/sub/:token` route continues to work. `public_url` should be set to the base URL used by clients, including a non-default port.
 
 ## Independent core updates
 

@@ -67,7 +67,7 @@ sudo env THREE_M_UI_CHANNEL=pre sh -c 'curl -fsSL https://raw.githubusercontent.
 
 配置证书时，自行管理的证书应放在 `/etc/3m-ui/` 或 `/var/lib/3m-ui/` 下，以便随数据库和密钥一并备份。域名解析、验证所需的端口以及防火墙和云安全组规则，须与所选的验证方式相匹配。
 
-保存 SSL 设置后须**重启面板**，`ListenTLS` 才会生效。`public_url` 应设为客户端能够访问的公网基址，订阅链接、OAuth 回调地址和分享链接都由它生成。
+保存 SSL 设置后须**重启面板**，`ListenTLS` 才会生效。`public_url` 应设为客户端能够访问的公网基址，非默认端口需写全；订阅链接、OAuth 回调地址和分享链接都由它生成。
 
 ### 版本与来源
 
@@ -213,7 +213,7 @@ Mihomo 的版本、各架构资产名和 SHA256 固定在 `distribution/mihomo.e
 
 ## 订阅路径与端口
 
-订阅路径与端口可以在 `/etc/3m-ui/config.yaml` 中通过可选的 `server.sub_path`（例如 `/sub`）和 `server.sub_port` 设置，也可以用环境变量 `THREE_M_UI_SUB_PATH`、`THREE_M_UI_SUB_PORT` 指定。原有的 `/api/v1/client/sub/:token` 继续可用。`public_url` 应设为客户端可访问的公网基址。
+订阅路径与端口可以在 `/etc/3m-ui/config.yaml` 中通过可选的 `server.sub_path`（例如 `/sub`）和 `server.sub_port` 设置，也可以用环境变量 `THREE_M_UI_SUB_PATH`、`THREE_M_UI_SUB_PORT` 指定。原有的 `/api/v1/client/sub/:token` 继续可用。`public_url` 应设为客户端可访问的公网基址，非默认端口需写全。
 
 ## 独立的核心更新
 
