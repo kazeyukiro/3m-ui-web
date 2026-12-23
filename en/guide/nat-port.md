@@ -13,4 +13,4 @@ Both the panel port, which defaults to **8080**, and every listener port must be
 
 A node's access address may differ entirely from the panel domain; the public host and port are set on the listener itself.
 
-`public_url` determines the domain or IP that subscription links contain.
+`public_url` determines the domain or IP that subscription links contain. When the panel is served on a domain with a non-default port, include the port (for example `https://panel.example.com:25555`); a bare host takes the scheme from the request and, when the hosts match, the request port.

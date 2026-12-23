@@ -15,7 +15,14 @@ systemctl restart 3m-ui
 
 启用面板 SSL 后，`server.port` 只是 HTTP 回退端口，实际监听端口由面板 SSL 设置控制：菜单会拒绝直接修改端口，`3m-ui config port` 也不会改变实际监听。此时请在面板「系统设置 → SSL」中调整，或先在面板关闭 SSL 再修改 HTTP 端口。
 
-公网 URL（`public_url`）用于拼接订阅链接和部分回调地址，在「系统设置 → 面板 / 外观」中填写，例如 `https://panel.example.com`。通过 SSH 菜单设置时会校验格式：必须以 `http://` 或 `https://` 开头并包含主机名，可带端口与路径，不接受空白、引号、反斜杠、`?`、`#` 或 userinfo。
+公网 URL（`public_url`）用于拼接订阅链接、OAuth 回调地址、Telegram 订阅链接与订阅信息页链接，在「系统设置 → 面板 / 外观」中填写，例如 `https://panel.example.com`。保存时会规范化为 `scheme://host[:port][/path]`：
+
+- 只填域名或 `域名:端口` 时，缺少的协议按当前请求补全（`X-Forwarded-Proto` 优先）。
+- 只填域名且请求主机与该域名相同时，沿用当前访问的端口。例如从 `https://example.com:25555` 保存 `example.com`，生成的链接为 `https://example.com:25555/...`。
+- 显式写了端口，或公网主机与当前访问主机不同，按填写值使用，不补端口。
+- 含空白、端口越界或协议不是 `http`/`https` 的输入会被拒绝。
+
+非 80/443 端口建议直接写全。通过 SSH 菜单设置时要求以 `http://` 或 `https://` 开头并包含主机名，可带端口与路径，不接受空白、引号、反斜杠、`?`、`#` 或 userinfo。环境变量 `PUBLIC_URL`（或 `THREE_M_UI_PUBLIC_URL`）优先于配置项。
 
 ## 面板随机路径（web_path）隐藏入口
 
