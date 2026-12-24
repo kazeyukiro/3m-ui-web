@@ -227,4 +227,4 @@ Mihomo 的版本、各架构资产名和 SHA256 固定在 `distribution/mihomo.e
 
 内嵌的 Web UI 使用 **React + Ant Design**，图标取自 **Lucide**（`lucide-react`，统一封装在 `frontend/src/icons.tsx`）。构建面板二进制时会在 `frontend/` 目录下执行 `npm ci` / `npm install` 和 `npm run build`。
 
-概览页（仪表盘）采用灰底画布与浮动卡片布局，分资源、流量、连接三组，约 **2 秒** 轮询一次，连接数据按 TCP/UDP 分开统计。功能搜索在桌面端位于侧边栏，移动端位于顶栏，快捷键为 **Ctrl/Cmd+K**。配套 Mihomo 的版本固定在 `distribution/mihomo.env` 中，当前为 **v1.19.35**。
+概览页（仪表盘）采用灰底画布与浮动卡片布局，分资源、流量、连接三组，约 **2 秒** 轮询一次，连接数据按 TCP/UDP 分开统计。功能搜索在桌面端位于侧边栏，移动端位于顶栏，快捷键为 **Ctrl/Cmd+K**。配套 Mihomo 的版本固定在 `distribution/mihomo.env` 中，当前为 **v1.19.36**（自该版本起内置稳定版支持 Naive 入站）。

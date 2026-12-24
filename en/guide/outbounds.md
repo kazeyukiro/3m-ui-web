@@ -25,7 +25,7 @@ The UI writes the names used by Mihomo: Shadowsocks becomes `ss`, SOCKS becomes 
 
 ## The form
 
-**Basic connection** fields come first. The optional parameters for protocol, transport, TLS, dial, multiplexing and WireGuard are grouped below, using the Mihomo field names; the catalogue follows the option structs of the bundled Mihomo v1.19.35.
+**Basic connection** fields come first. The optional parameters for protocol, transport, TLS, dial, multiplexing and WireGuard are grouped below, using the Mihomo field names; the catalogue follows the option structs of the bundled Mihomo v1.19.36.
 
 Optional booleans have three states: enabled, disabled or the Mihomo default. Clearing an optional field restores the core default rather than writing `false`.
 

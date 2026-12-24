@@ -227,4 +227,4 @@ At startup the panel gzip-compresses the embedded text assets once and serves th
 
 The embedded Web UI is built with **React and Ant Design**, with icons from **Lucide** (`lucide-react`, wrapped in `frontend/src/icons.tsx`). Building the panel binary runs `npm ci` or `npm install` followed by `npm run build` under `frontend/`.
 
-The overview is a grey canvas with floating cards for resources, traffic and connections, polls roughly every two seconds and separates TCP from UDP connections. Feature search is available in the sidebar on desktop and in the mobile header, with **Ctrl/Cmd+K** as a shortcut. The bundled Mihomo version is pinned in `distribution/mihomo.env` (currently **v1.19.35**).
+The overview is a grey canvas with floating cards for resources, traffic and connections, polls roughly every two seconds and separates TCP from UDP connections. Feature search is available in the sidebar on desktop and in the mobile header, with **Ctrl/Cmd+K** as a shortcut. The bundled Mihomo version is pinned in `distribution/mihomo.env` (currently **v1.19.36**; the bundled stable core supports Naive inbounds from this version).

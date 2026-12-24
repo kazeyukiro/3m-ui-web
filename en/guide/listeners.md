@@ -117,7 +117,7 @@ Naive is a Chromium/Cronet-based HTTP/QUIC tunnel protocol. Its fields follow th
 
 - `network` takes `tcp`, `udp` or both: `tcp` provides HTTPS (HTTP/2, HTTP/1.1), and `udp` provides QUIC (HTTP/3). Enabling `udp` requires a certificate and private key; a tcp-only listener may omit both for plaintext HTTP/1.1 on trusted networks.
 - Panel-generated self-signed certificates are valid for **365 days**. Chromium-based clients (Mihomo / sing-box Naive uses Cronet) reject certificates valid for more than 398 days with `cert validity too long`, so multi-year self-signed certificates are not used.
-- The default stable Mihomo `v1.19.35` distributed with the project **does not** include Naive. A Naive listener requires a Naive-capable core build (e.g. MetaCubeX/mihomo `Prerelease-Alpha`), selected with `THREE_M_UI_MIHOMO_BINARY`.
+- The stable Mihomo bundled by default includes Naive inbounds starting from **`v1.19.36`**, so the built-in core runs Naive directly. Stable builds up to `v1.19.35` do not include it; on an older core, switch to a `Prerelease-Alpha` build, upgrade under **Core management** to `v1.19.36` or later, or point `THREE_M_UI_MIHOMO_BINARY` at an external binary.
 - Firewall rules must match `network`: open TCP for `tcp` and UDP for `udp` (QUIC).
 - On client export, an empty or IP `sni` is replaced by the certificate SAN, so a self-signed certificate is verified against the identity it carries.
 
