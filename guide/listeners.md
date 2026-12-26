@@ -9,21 +9,47 @@ description: 3m-ui · 入站管理（Listeners）
 
 ## 添加与编辑
 
-新建和编辑共用一个弹窗。标签页依据所选协议实际包含的字段显示：基础与高级始终可见，协议、传输、安全仅在该协议存在对应配置项时出现，不显示空白标签页。
+新建和编辑共用一个弹窗，配置项按用途分为六个标签页：
 
 | 标签页 | 配置内容 |
 |--------|----------|
 | 基础 | 启用状态、备注（即节点名称）、部署位置、协议、监听地址、端口、流量倍率，以及协议支持时的 UDP 开关。 |
-| 协议 | 协议自身的参数，例如 VLESS 的 Flow、Shadowsocks 的加密方式与密码、Hysteria2 的带宽与混淆。 |
-| 传输 | 传输层及其参数，例如 WebSocket 路径、gRPC 服务名、XHTTP 与 mKCP 选项。 |
+| 协议 | 协议自身的参数，例如 VLESS 的 Flow、Shadowsocks 的加密方式与密码、Hysteria2 的带宽。 |
+| 传输 | 按当前协议列出可用的传输方式及其参数，见[传输页签](#传输页签)。 |
 | 安全 | 安全层与证书，包括 TLS、REALITY、ShadowTLS、ResTLS、JLS、TLS Mirror 与 Realm。 |
-| 高级 | 公网地址、公网端口、SNI、客户端指纹与 ALPN。HTTP 与 SOCKS 入站不提供后三项。下方附嗅探说明：Mihomo 的 listener 没有单节点嗅探字段，域名嗅探由面板的全局 sniffer 配置统一处理。 |
+| 嗅探 | 说明性内容。Mihomo 的 listener 没有单节点嗅探字段，域名嗅探由面板的全局 sniffer 配置统一处理。 |
+| 高级 | 公网地址、公网端口、SNI、客户端指纹与 ALPN。HTTP 与 SOCKS 入站不提供后三项。 |
 
 部署位置固定为「本机面板」：每个 3m-ui 实例只管理所在主机，入站一律创建在本机。
 
 提交时若字段校验未通过，弹窗会切换到首个出错字段所在的标签页，并在该字段下方显示提示。
 
 更换协议会清空协议相关的配置并套用新协议的默认值，VLESS 还会重新填入默认的 REALITY 目标 `www.un.org:443`。备注、端口、监听地址、启用状态、UDP、流量倍率以及公网地址、SNI、客户端指纹和 ALPN 属于节点本身的属性，切换协议时予以保留。
+
+## 传输页签
+
+传输页签按协议展示可选项，一次只能启用一种流传输方式。切换方式时会清除其他传输的专属字段，保存的配置不会残留旧的 `ws`、`grpc`、`xhttp`、`mkcp` 或 `mekya` 字段。
+
+| 协议 | 可选传输 | 同页的其他参数 |
+|------|----------|----------------|
+| VLESS | TCP、WebSocket、gRPC、XHTTP | XHTTP 选项。XTLS Vision（`xtls-rprx-vision`）仅在 TCP 下有效，切到其他传输时自动清除 |
+| VMess | TCP、WebSocket、gRPC、mKCP、Mekya | mKCP 与 Mekya 选项 |
+| Trojan | TCP、WebSocket、gRPC | 无 |
+| Shadowsocks | 固定 TCP（可选 UDP） | simple-obfs、KCP Tun 与 mux 选项 |
+| Snell | 固定 TCP | 版本 6 为 `mode`（`default`、`unshaped`、`unsafe-raw`）；v1–v5 为 simple-obfs（`http`、`tls`），模式与 host 须同时填写 |
+| Hysteria2 | 固定 QUIC（UDP） | 混淆方式与密码；`gecko` 时另有最大、最小混淆包大小 |
+| TUIC、ShadowQUIC | 固定 QUIC（UDP） | 无，参数在协议页签 |
+| Mieru | TCP 或 UDP | 无 |
+| Sudoku | 固定 TCP，默认启用 HTTPMask | HTTPMask 开关、模式（`legacy`、`stream`、`poll`、`auto`、`ws`）与路径前缀 |
+| Naive | TCP、UDP 或两者 | 勾选 UDP 后显示 QUIC 拥塞控制参数 |
+| TrustTunnel | TCP、UDP 或两者 | 勾选 UDP 后显示 QUIC 拥塞控制参数 |
+| AnyTLS、HTTP、SOCKS | 无流传输层 | 只显示该协议传输方式的说明 |
+
+- mKCP 通过 UDP 监听，需放行对应端口的 UDP，且不能与 WebSocket、gRPC、Mekya 同时启用。
+- Mekya 入站基于 TCP。订阅导出的 `mekya-opts` 中 `url` 没有对应的入站字段，转换器会留空，需在客户端手动补全。
+- Shadowsocks 同时开启多个传输包装时，客户端只能导出一个 `plugin`，页签会列出被覆盖的项。两端插件不一致会导致无法连接，建议只开启一种。
+- Naive 与 TrustTunnel 的证书和私钥在安全页签配置：Naive 勾选 UDP 时必需，仅 TCP 可留空以明文运行；TrustTunnel 始终必需。
+- TrustTunnel 的 `network` 会写入服务端配置，勾选 UDP 即启用 HTTP/3。
 
 ## 一键创建节点
 
@@ -96,7 +122,7 @@ Snell 是明文协议，TLS 由 shadow-tls、res-tls 或 jls-config 包装层提
 | `udp` | UDP over TCP，新建 Snell 入站时默认开启。 |
 | `shadow-tls` / `res-tls` / `jls-config` | 三者只能启用其中一个，内核启动时也会拒绝同时启用。 |
 
-面板在保存阶段按上述规则校验，错误信息与内核启动时的提示一致，避免写入无法生效的配置。
+面板在保存阶段按上述规则校验，错误信息与内核启动时的提示一致，避免写入无法生效的配置。版本 6 的 `mode` 会随客户端 YAML 与分享链接导出，v1–v5 的导出不含该字段。
 
 ## Naive 入站
 
@@ -104,14 +130,26 @@ Naive 是基于 Chromium/Cronet 的 HTTP/QUIC 隧道协议，字段与 Mihomo �
 
 - `network` 取 `tcp`、`udp` 或两者：`tcp` 提供 HTTPS（HTTP/2、HTTP/1.1），`udp` 提供 QUIC（HTTP/3）。启用 `udp` 必须提供证书与私钥；纯 `tcp` 可省略证书，以明文 HTTP/1.1 运行在可信网络中。
 - 面板生成的自签证书有效期为 **365 天**。Chromium 系客户端（Mihomo / sing-box 的 Naive 实现基于 Cronet）会拒绝有效期超过 398 天的证书（`cert validity too long`），因此不使用多年期自签证书。
-- 项目默认分发的稳定版 Mihomo `v1.19.35` **不含** Naive 实现。启用 Naive 入站需要带 Naive 支持的内核构建（例如 MetaCubeX/mihomo `Prerelease-Alpha`），通过 `THREE_M_UI_MIHOMO_BINARY` 指定外部内核路径。
+- 项目默认分发的稳定版 Mihomo 自 **`v1.19.36`** 起包含 Naive 入站，内置内核可直接运行。`v1.19.35` 及更早的稳定版不含 Naive，使用旧内核时需换用 `Prerelease-Alpha` 构建、在「核心管理」升级到 `v1.19.36` 及以上，或通过 `THREE_M_UI_MIHOMO_BINARY` 指定外部内核。
 - 防火墙放行需与 `network` 一致：`tcp` 放行 TCP，`udp`（QUIC）放行 UDP。
+- 客户端导出时，若 SNI 为空或为 IP，改用证书 SAN 作为 `sni`，使自签证书的校验与证书本身一致。
+
+### Naive 的订阅与客户端分发
+
+Naive 没有统一的上游分享 URI 规范，面板不为其编造链接：`NaiveCompiler.BuildShare` 只生成 `ClientYAML`（`type: naive`），`Share.URI` 为空；`ClientURIs` 也不包含 `naive` 分支。由此带来以下分发差异：
+
+- **可下发 Naive 的订阅**：Mihomo / Clash Meta YAML（`?target=mihomo`，包括 AccessToken 的 YAML 输出）和 sing-box JSON（`?target=singbox`）。sing-box 要求 `naive` outbound 强制启用 TLS，明文 HTTP 模式（无证书纯 `tcp`）节点在 sing-box 导出中被跳过，且客户端须为带 `with_naive_outbound` 的构建。
+- **不含 Naive 的订阅**：`?target=v2ray` / `base64` / `uri` / `raw` 分享链接列表、`?target=shadowrocket` 的 Shadowrocket Base64 订阅（含 Shadowrocket UA 自动识别），以及订阅信息页的节点列表，都不包含 Naive。Loon、Surge、Quantumult X 订阅从同一份分享链接列表构建，因此同样不会出现 Naive（连注释行也不会生成）。
+- **空列表报错**：当用户只绑定了无分享 URI 的监听器时，上述基于 URI 列表的接口返回 HTTP 422。Shadowrocket 订阅的 422 错误信息会建议使用 `?target=mihomo`（或 `?target=singbox`）作为替代；带其他兼容协议节点的用户不受影响，正常拿到其余链接。
+- **单节点接口**：`GET /api/v1/nodes/{id}/uri` 对 Naive 返回空 `uris` 数组，并在 `client_yaml` 中给出 Mihomo 客户端 YAML（含地址、端口、`username`、`password`、SNI 或自签证书 `ca` 等）。管理端「分享 / 订阅 → URI」页签只展示 `uris` 并提示无法生成链接，手动配置客户端参数时需读取该接口的 `client_yaml` 或订阅 YAML。
+
+协议取舍的完整说明见 [订阅格式与 target](./subscription-formats#naive-节点的跨客户端处理)。
 
 ## 协议与传输的组合限制
 
 面板的入站字段与 Mihomo 的 listener 结构一一对应。有些组合在客户端语法中存在，服务端并不提供：
 
-- XHTTP 只在 VLESS 入站中实现。VMess 和 Trojan 的入站结构没有 xhttp 字段，表单不显示该选项，直接提交会在校验阶段返回说明。
+- XHTTP 只在 VLESS 入站中实现，mKCP 与 Mekya 只属于 VMess，WebSocket 与 gRPC 适用于 VLESS、VMess、Trojan。表单按协议列出传输方式，直接提交协议不支持的传输会在校验阶段被拒绝。
 - REALITY 只适用于 VMess、VLESS 和 Trojan。AnyTLS 入站只有 TLS、ShadowTLS、res-tls、JLS 等包装层字段，没有 reality-config。
 - Loon 的 ShadowTLS 只对 Shadowsocks 生成节点行，通过 SIP003 插件串表达；VMess、VLESS 和其他协议即使配置了 ShadowTLS，也只会作为注释跳过，因为客户端没有实现这些字段。
 - Surge 和 Quantumult X 没有 ShadowTLS 参数，sing-box 的 Shadowsocks 出站只接受 obfs-local 和 v2ray-plugin。带 ShadowTLS 的节点不会写入这些客户端的订阅，导出结果中会说明原因。
