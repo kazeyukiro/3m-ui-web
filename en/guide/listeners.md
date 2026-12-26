@@ -9,47 +9,21 @@ Inbound listeners are created from the panel, and the protocol model follows the
 
 ## Add and edit dialog
 
-Creation and editing share one dialog, divided into six tabs:
+Creation and editing share one dialog. Tabs are derived from the fields available to the selected protocol: Basics and Advanced are always shown, while Protocol, Stream and Security appear only when that protocol has settings in the corresponding section. No blank tab is displayed.
 
 | Tab | Contents |
 |-----|----------|
 | Basics | Enabled state, remark (the listener name), deploy target, protocol, bind address, port, traffic multiplier, and the UDP switch where the protocol supports it. |
-| Protocol | Protocol-specific settings, such as the VLESS flow, the Shadowsocks cipher and password, and the Hysteria2 bandwidth. |
-| Stream | Transports available to the current protocol and their parameters; see [Stream tab](#stream-tab). |
+| Protocol | Protocol-specific settings, such as the VLESS flow, the Shadowsocks cipher and password, and the Hysteria2 bandwidth and obfuscation. |
+| Stream | Transport layer and its parameters: WebSocket path, gRPC service name, XHTTP and mKCP options. |
 | Security | Security layer and certificates: TLS, REALITY, ShadowTLS, ResTLS, JLS, TLS Mirror and Realm. |
-| Sniffing | Informational only. Mihomo listeners have no per-node sniffing fields; domain sniffing is handled by the panel-wide sniffer configuration. |
-| Advanced | Public host and port, SNI, client fingerprint and ALPN. HTTP and SOCKS inbounds omit the last three. |
+| Advanced | Public host and port, SNI, client fingerprint and ALPN. HTTP and SOCKS inbounds omit the last three. A note at the bottom explains sniffing: Mihomo listeners have no per-node sniffing fields, and domain sniffing is handled by the panel-wide sniffer configuration. |
 
 The deploy target is fixed to the local panel. Each 3m-ui instance manages its own host, so every inbound is created locally.
 
 When validation fails on submit, the dialog switches to the tab containing the first invalid field and shows the message beneath it.
 
 Changing the protocol clears protocol-specific settings and applies the new protocol's defaults; for VLESS the default REALITY target `www.un.org:443` is filled in again. The remark, port, bind address, enabled state, UDP switch, traffic multiplier, public host and port, SNI, client fingerprint and ALPN belong to the node and are retained.
-
-## Stream tab
-
-The Stream tab lists the transports the current protocol supports, and only one stream transport can be active. Switching clears fields owned by the previous transport, so saved configurations carry no stale `ws`, `grpc`, `xhttp`, `mkcp` or `mekya` keys.
-
-| Protocol | Transports | Other parameters on the tab |
-|----------|------------|-----------------------------|
-| VLESS | TCP, WebSocket, gRPC, XHTTP | XHTTP options. XTLS Vision (`xtls-rprx-vision`) applies to TCP only and is cleared when another transport is chosen |
-| VMess | TCP, WebSocket, gRPC, mKCP, Mekya | mKCP and Mekya options |
-| Trojan | TCP, WebSocket, gRPC | None |
-| Shadowsocks | Fixed TCP (optional UDP) | simple-obfs, KCP Tun and mux options |
-| Snell | Fixed TCP | Version 6 uses `mode` (`default`, `unshaped`, `unsafe-raw`); v1–v5 use simple-obfs (`http`, `tls`), with mode and host set together |
-| Hysteria2 | Fixed QUIC (UDP) | Obfuscation mode and password; `gecko` also exposes maximum and minimum packet sizes |
-| TUIC, ShadowQUIC | Fixed QUIC (UDP) | None; parameters are on the Protocol tab |
-| Mieru | TCP or UDP | None |
-| Sudoku | Fixed TCP, HTTPMask enabled by default | HTTPMask switch, mode (`legacy`, `stream`, `poll`, `auto`, `ws`) and path prefix |
-| Naive | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
-| TrustTunnel | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
-| AnyTLS, HTTP, SOCKS | No stream transport layer | A note describing the protocol's native transport |
-
-- mKCP listens on UDP. The port must be open for UDP, and mKCP cannot be combined with WebSocket, gRPC or Mekya.
-- Mekya inbounds run over TCP. The exported `mekya-opts` has no inbound field for `url`, so the converter leaves it empty and it has to be filled in on the client.
-- When several Shadowsocks transport wrappers are enabled, only one `plugin` is exported and the tab lists the ones that are overridden. A mismatch between the two ends prevents connections, so enable one wrapper only.
-- Naive and TrustTunnel certificates and private keys are configured on the Security tab: Naive requires them when UDP is checked and may run plaintext with TCP only; TrustTunnel always requires them.
-- TrustTunnel's `network` is written to the server configuration, so checking UDP enables HTTP/3.
 
 ## One-click node
 
@@ -73,6 +47,17 @@ The API comprises `POST /api/v1/nodes`, `POST /api/v1/nodes/quick` and `POST /ap
 - For nodes: self-signing, upload, or applying one certificate to many nodes, using a PEM body, an allowlisted certificate file path or the panel certificate.
 
 The batch certificate API is `POST /api/v1/nodes/batch/certificate`.
+
+### Panel-issued self-signed certificates
+
+The TLS area of the Security tab provides two operations for self-signed certificates issued by the panel:
+
+- **Clear self-signed cert**: available only when the current certificate was generated by the panel; externally issued or manually uploaded PEM certificates are rejected. Saving removes the certificate-store entry together with the `.crt` / `.key` images on disk. If the protocol requires TLS, a new self-signed pair is generated afterwards.
+- **Generate custom self-signed cert**: takes a primary domain (CN), additional SANs (domains or IP addresses, comma-separated) and a validity period, issues a panel certificate with `O=3m-ui` and `ECDSA P-256`, and fills the certificate and private key fields. Validity ranges from 1 to 398 days, with 365 days as the default; out-of-range values return HTTP 400. The issued certificate can be inspected for CN, SANs, validity and whether it was issued by the panel.
+
+The 398-day ceiling comes from Chromium/Cronet: Cronet-based Naive clients reject certificates valid for more than 398 days (`cert validity too long`). The panel therefore defaults to 365 days; see [Naive inbound](#naive-inbound).
+
+Both operations use `POST /api/v1/listeners/generate`, with `kind` set to `inspect-certificate` or `self-signed-cert` (fields `primary`, `hosts`, `days`). The `_clear_self_signed_cert` flag used when saving an inbound is internal to the panel and never written into the Mihomo configuration.
 
 ## Client certificate authentication (mTLS) and connection test
 
@@ -109,7 +94,7 @@ Snell is a plaintext protocol; TLS is provided by the shadow-tls, res-tls or jls
 | `udp` | UDP over TCP, enabled by default when a Snell inbound is created. |
 | `shadow-tls` / `res-tls` / `jls-config` | At most one may be enabled; the core also rejects more than one at startup. |
 
-The panel applies these rules on save, and the messages match the core's own startup errors, so a configuration that cannot take effect is not written. Version 6 `mode` is exported in client YAML and share links; v1–v5 exports omit the field.
+The panel applies these rules on save, and the messages match the core's own startup errors, so a configuration that cannot take effect is not written.
 
 ## Naive inbound
 
@@ -117,26 +102,14 @@ Naive is a Chromium/Cronet-based HTTP/QUIC tunnel protocol. Its fields follow th
 
 - `network` takes `tcp`, `udp` or both: `tcp` provides HTTPS (HTTP/2, HTTP/1.1), and `udp` provides QUIC (HTTP/3). Enabling `udp` requires a certificate and private key; a tcp-only listener may omit both for plaintext HTTP/1.1 on trusted networks.
 - Panel-generated self-signed certificates are valid for **365 days**. Chromium-based clients (Mihomo / sing-box Naive uses Cronet) reject certificates valid for more than 398 days with `cert validity too long`, so multi-year self-signed certificates are not used.
-- The stable Mihomo bundled by default includes Naive inbounds starting from **`v1.19.36`**, so the built-in core runs Naive directly. Stable builds up to `v1.19.35` do not include it; on an older core, switch to a `Prerelease-Alpha` build, upgrade under **Core management** to `v1.19.36` or later, or point `THREE_M_UI_MIHOMO_BINARY` at an external binary.
+- The default stable Mihomo `v1.19.35` distributed with the project **does not** include Naive. A Naive listener requires a Naive-capable core build (e.g. MetaCubeX/mihomo `Prerelease-Alpha`), selected with `THREE_M_UI_MIHOMO_BINARY`.
 - Firewall rules must match `network`: open TCP for `tcp` and UDP for `udp` (QUIC).
-- On client export, an empty or IP `sni` is replaced by the certificate SAN, so a self-signed certificate is verified against the identity it carries.
-
-### Subscription and client export for Naive
-
-Naive has no standard upstream share-URI scheme, and the panel does not invent one: `NaiveCompiler.BuildShare` produces only `ClientYAML` (`type: naive`) with an empty `Share.URI`, and `ClientURIs` has no `naive` branch. The distribution consequences are:
-
-- **Formats that carry Naive**: Mihomo / Clash Meta YAML (`?target=mihomo`, including AccessToken YAML) and sing-box JSON (`?target=singbox`). sing-box requires TLS on `naive` outbounds, so plaintext HTTP-mode nodes (tcp-only without a certificate) are skipped there, and the client needs a sing-box build with `with_naive_outbound`.
-- **Formats that do not carry Naive**: the share-link lists (`?target=v2ray` / `base64` / `uri` / `raw`), the Shadowrocket Base64 subscription (`?target=shadowrocket`, including Shadowrocket User-Agent detection) and the subscription information page's node list omit Naive. Loon, Surge and Quantumult X profiles are built from the same share-link list, so they contain neither a Naive line nor a Naive skip comment.
-- **Empty-list errors**: when a user is bound only to listeners without share URIs, URI-list-based endpoints return HTTP 422. The Shadowrocket 422 error message suggests `?target=mihomo` (or `?target=singbox`). Users who also have compatible nodes receive the remaining links normally with status 200.
-- **Single-node API**: `GET /api/v1/nodes/{id}/uri` returns an empty `uris` array for Naive and supplies the Mihomo client YAML in `client_yaml` (address, port, `username`, `password`, SNI or self-signed `ca`, etc.). The admin Share → URI tab renders only `uris` and shows an error-free empty-state hint; read `client_yaml` via the API or a YAML subscription when configuring a client manually.
-
-The full matrix is documented in [Subscription formats & target](./subscription-formats#how-naive-nodes-behave-across-clients).
 
 ## Protocol and transport limits
 
 Inbound fields map directly onto the Mihomo listener structs, and some combinations that exist in client grammar have no server-side counterpart:
 
-- XHTTP exists only on the VLESS inbound, mKCP and Mekya only on VMess, and WebSocket and gRPC on VLESS, VMess and Trojan. The form lists transports per protocol and rejects unsupported ones on direct submission.
+- XHTTP exists only on the VLESS inbound. The VMess and Trojan inbound structs have no xhttp field, so the form does not offer it and a direct submission is rejected with an explanation.
 - REALITY applies only to VMess, VLESS and Trojan. The AnyTLS inbound has TLS and wrapper fields such as ShadowTLS, res-tls and JLS, but no reality configuration.
 - Loon renders ShadowTLS only for Shadowsocks, through the SIP003 plugin string. VMess, VLESS and every other protocol that carries ShadowTLS are emitted as comments instead, because the client does not implement those fields.
 - Surge and Quantumult X have no ShadowTLS parameters, and the sing-box Shadowsocks outbound accepts only obfs-local and v2ray-plugin. Nodes using ShadowTLS are omitted from those subscriptions, and the export result records the reason.

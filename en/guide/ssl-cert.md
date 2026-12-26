@@ -90,6 +90,8 @@ The equivalent entry in the SSH `3m-ui` menu can also be used. The panel returns
 
 Node certificates may be self-signed, uploaded as a path or PEM, or applied to several listeners in a batch. Paths from the panel certificate can also be reused through `from_panel_ssl`. Batch application completes the chain as well; see [Batch apply node certificates](./batch-certificate).
 
+Panel-issued inbound self-signed certificates are valid for 365 days by default. They can be cleared or reissued under Inbounds → Security with a custom CN, SANs and validity (1–398 days). The 398-day ceiling preserves compatibility with Chromium/Cronet (Naive) clients; see [Inbounds](./listeners#panel-issued-self-signed-certificates).
+
 ## Operations
 
 - Certificate material should be stored under the panel data directory so that it is included in backups.
