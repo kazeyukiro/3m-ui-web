@@ -9,7 +9,7 @@ Inbound listeners are created from the panel, and the protocol model follows the
 
 ## Add and edit dialog
 
-Creation and editing share one dialog, divided into six tabs:
+Creation and editing share one dialog. Tabs are derived from the fields available to the selected protocol: Basics, Protocol and Advanced are always shown, while Stream and Security appear only when that protocol has settings in the corresponding section. No blank tab is displayed.
 
 | Tab | Contents |
 |-----|----------|
@@ -17,8 +17,7 @@ Creation and editing share one dialog, divided into six tabs:
 | Protocol | Protocol-specific settings, such as the VLESS flow, the Shadowsocks cipher and password, and the Hysteria2 bandwidth. |
 | Stream | Transports available to the current protocol and their parameters; see [Stream tab](#stream-tab). |
 | Security | Security layer and certificates: TLS, REALITY, ShadowTLS, ResTLS, JLS, TLS Mirror and Realm. |
-| Sniffing | Informational only. Mihomo listeners have no per-node sniffing fields; domain sniffing is handled by the panel-wide sniffer configuration. |
-| Advanced | Public host and port, SNI, client fingerprint and ALPN. HTTP and SOCKS inbounds omit the last three. |
+| Advanced | Public host and port, SNI, client fingerprint and ALPN. HTTP and SOCKS inbounds omit the last three. A note below explains sniffing: Mihomo listeners have no per-node sniffing fields, and domain sniffing is handled by the panel-wide sniffer configuration. |
 
 The deploy target is fixed to the local panel. Each 3m-ui instance manages its own host, so every inbound is created locally.
 
