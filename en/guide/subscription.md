@@ -27,6 +27,20 @@ Routing rules in a subscription come from **client configuration or routing temp
 
 `sub_pull_limit` is enforced on the user subscription path (returning HTTP 429 with `Retry-After: 3600` once the 24-hour window limit is reached). See [Users & traffic](./users-traffic).
 
+## Subscription configuration templates
+
+**Subscription configuration templates** under **Routing → Client subscription** provide a common Mihomo / Clash YAML skeleton (DNS, TUN, sniffing, rule providers and routing rules). A user's actual nodes are filled in when the subscription is fetched.
+
+- Built-in templates: `builtin-cn` (direct routing for mainland China domains and IPs), `builtin-ru` (RU direct) and `builtin-ir` (IR direct). Each includes fake-ip DNS, a `PROXY` select group and an `AUTO` url-test group.
+- Custom templates can be entered as YAML or fetched from a download URL. A built-in template can be copied into a custom entry for editing; the built-in entries themselves are read-only.
+- Saving sanitizes the template: top-level `proxies`, `proxy-providers` and `listeners` are removed, references to concrete nodes inside groups are replaced with `include-all-proxies: true`, and `filter` / `exclude-filter` regular expressions are checked. Removed content is reported as warnings.
+- Rendering expands the current user's nodes into an explicit `proxies` list according to `filter`, `exclude-filter` and `exclude-type`, leaving the other template fields intact. With no active template, the default subscription output is unchanged.
+- Templates apply only to Mihomo / Clash YAML; `singbox`, `loon`, `surge`, `quanx`, `v2ray` and other native formats are unaffected.
+- To preview one template, append `?template=<id>` to the subscription URL, for example `?template=builtin-cn`.
+- A template with a source URL can refresh on an `auto_hours` schedule or on demand with **Fetch from link**. Downloads are limited to HTTP(S) and 2 MiB, and private or loopback addresses are blocked as an SSRF guard.
+
+Template state lives in `panel_settings[subscription_profile_templates]`. Management endpoints under `/api/v1/sub-templates` are `GET ""` (list), `POST /active` (select active), `POST ""` (create), `PUT /:id` (edit), `DELETE /:id` (delete), `POST /fetch-url` (preview from link) and `POST /:id/fetch` (refresh from link).
+
 ## Subscription information page
 
 Appending `?html=1` to a user subscription URL opens the **subscription information page**:

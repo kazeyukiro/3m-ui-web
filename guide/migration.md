@@ -14,6 +14,7 @@ description: 3m-ui · 从其他面板迁移
 - 3x-ui：经典的 v2 结构（`inbounds.settings.clients`）和拆分为多表的 v3 结构（`client_records` / `client_inbounds`）。
 - s-ui：`clients`、`inbounds` 和 `tls` 表。
 - 归档文件：原始 `.db`、`.zip`、`.gz`、`.tar.gz`。若上传的是面板自身的备份，会被识别并提示改用「恢复」。
+- Xray 配置文件：直接上传 `config.json`（含 `inbounds` 或 `outbounds` 的顶层字段），用于导入服务端出站、策略组和路由规则。
 
 ## 能迁移什么
 
@@ -23,6 +24,10 @@ description: 3m-ui · 从其他面板迁移
 | 节点 | 协议、端口、监听地址，以及 REALITY、WS、gRPC、XHTTP、TLS 等字段的尽力映射。 |
 | 绑定 | 用户与节点之间的关联关系。 |
 | 流量 | 上传和下载字节数，以及流量上限。 |
+| 服务端出站 | 从 Xray `outbounds` 与 `settings` 中的 `xrayTemplateConfig` 解析代理出站，写入「出站管理」。 |
+| 策略组 | Xray `routing.balancers` 映射为 Mihomo 的 `url-test` 或 `load-balance` 组，成员按 selector 前缀匹配。 |
+| 路由规则 | 从 Xray `routing.rules` 映射域名、IP、GEOIP、GEOSITE、端口与协议条件；`freedom`、`blackhole` 目标分别写为 `DIRECT`、`REJECT`。 |
+| 转换日志 | 记录每条映射、策略近似、改名、跳过与不可表达字段，可在预览与导入结果中查看并下载。 |
 | 跳过 | 不支持的协议（如 WireGuard）和无端口入站会列入「跳过」，并说明原因。 |
 
 ## 导入步骤
@@ -32,6 +37,18 @@ description: 3m-ui · 从其他面板迁移
 3. 阅读「导入前请阅读」中的四条提示后，点击「确认导入」。
 4. 查看结果中的创建数量、冲突改名情况和导入前的备份文件名。
 5. 在「入站管理」中逐一核对导入的节点，确认无误后手动启用。
+
+### 导入 Xray 出站与路由
+
+上传 `config.json` 或包含 `xrayTemplateConfig` 的 3x-ui 备份时，预览会额外列出解析出的服务端出站、策略组、路由规则和转换日志。
+
+- 协议地址按 Xray 的实际字段读取：`settings.vnext[].address` 或 `settings.servers[]`，传输字段位于 `streamSettings`，输出使用 Mihomo 的 `ws-opts`、`grpc-opts`、`xhttp-opts`、`reality-opts` 等标准键。VMess 出站显式补齐 `alterId: 0`。
+- `routing.balancers` 中 `strategy.type` 为 `random` 或 `leastPing` 时映射为 `url-test`，其余映射为 `load-balance`，并在日志中注明策略差异。
+- 路由规则中的端口和 `network` 以 `AND` 条件追加；目标为 `freedom` 或 `blackhole` 时改写为 `DIRECT` 或 `REJECT`。`userEmail`、`inboundTag`、`sourceIP` 等 Mihomo 规则无法直接表达的字段写入转换日志，不静默丢弃。
+- 导入的规则插在现有 `MATCH` 规则之前，保证 `MATCH` 仍处于末尾。同名的出站与策略组自动追加 `_imported` 后缀，组内成员引用会同步改写。
+- 出站与路由写入数据库后还需执行一次「应用」才会进入运行中的 Mihomo。
+
+预览弹窗和结果弹窗都提供「下载转换日志」，接口为 `GET /api/v1/system/backup/migrate/log`，返回 `migration-conversion-log.txt`。导入结果中的 `outbounds_created`、`rules_created` 与 `conversion_log` 字段可供脚本核对。
 
 ## 重要说明
 

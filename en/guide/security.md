@@ -20,6 +20,19 @@ description: 3m-ui · Security
 - Changing the password, enabling or disabling TOTP and running `3m-ui reset-admin` all increment `session_version`, immediately invalidating old sessions on other devices; password changes and TOTP toggles rotate a fresh cookie for the current browser.
 - `POST /api/v1/auth/logout` only clears the cookie. The JWT is stateless; to invalidate every session, change the password, run `reset-admin` or replace `jwt.secret`.
 
+## TOTP recovery codes
+
+After TOTP is enabled, a set of single-use recovery codes can be generated under **Settings → Security** for sign-in when the authenticator device is unavailable.
+
+- Each batch contains 10 codes. They are shown in full once, at generation time; only hashes are stored, and plaintext codes are never returned by the API or shown again.
+- A code is consumed on first use. Other codes in the same batch remain valid.
+- A recovery code can be typed directly into the two-factor field on the login page or submitted as the `recovery_code` field; failed attempts count towards the login rate limit.
+- Regenerating a batch invalidates the previous one. Disabling TOTP clears all remaining codes.
+- Viewing the remaining count, regenerating and revoking require the admin password; regeneration also requires a valid current TOTP code.
+- Revocation invalidates every unused code immediately. The authenticator continues to work normally.
+
+Recovery codes belong to the individual user, and plaintext codes are not part of backup exports.
+
 ## Secrets and credentials
 
 - First initialisation generates a separate JWT secret and credential key (32-byte hex each).

@@ -27,6 +27,20 @@ description: 3m-ui · 订阅
 
 `sub_pull_limit` 在用户订阅路径上生效（24 小时窗口达到上限时返回 429 并带 `Retry-After: 3600`），见 [用户与流量](./users-traffic)。
 
+## 订阅配置模板
+
+「路由规则 → 客户端订阅」下提供**订阅配置模板**，用于统一 Mihomo / Clash YAML 的基础结构（DNS、TUN、嗅探、规则集、分流规则等），用户拉取订阅时只需填入该用户的实际节点。
+
+- 内置模板：`builtin-cn`（中国大陆域名与 IP 直连）、`builtin-ru`（RU 直连）、`builtin-ir`（IR 直连），均配置 fake-ip DNS、`PROXY` 选择组与 `AUTO` 测速组。
+- 自定义模板可直接粘贴 YAML，也可从下载链接导入；内置模板可以复制为自定义后再修改，内置条目本身只读。
+- 保存时会清洗模板：移除顶层 `proxies`、`proxy-providers`、`listeners`，清除策略组中对具体节点的引用并改为 `include-all-proxies: true`，同时校验 `filter` / `exclude-filter` 正则并以警告列出被清理的内容。
+- 渲染时按当前用户的节点列表，结合 `filter`、`exclude-filter` 和 `exclude-type` 展开为显式的 `proxies` 列表，其余模板字段保持不变。模板未启用时维持原有订阅输出。
+- 模板只作用于 Mihomo / Clash YAML；`singbox`、`loon`、`surge`、`quanx`、`v2ray` 等原生格式不受影响。
+- 预览单个模板可在订阅 URL 后附加 `?template=<id>`，例如 `?template=builtin-cn`。
+- 带下载链接的模板可设置自动刷新周期（`auto_hours`），也可手动点击「从链接更新」。拉取限制为 HTTP(S)、最大 2 MiB，并拦截内网与回环地址（SSRF 防护）。
+
+模板状态存放在 `panel_settings[subscription_profile_templates]`。管理接口均在 `/api/v1/sub-templates`：`GET ""` 列出模板、`POST /active` 切换启用、`POST ""` 新建、`PUT /:id` 编辑、`DELETE /:id` 删除、`POST /fetch-url` 从链接预览、`POST /:id/fetch` 从链接更新。
+
 ## 订阅信息页
 
 在订阅 URL 后加上 `?html=1`，即可打开**订阅信息页**：
