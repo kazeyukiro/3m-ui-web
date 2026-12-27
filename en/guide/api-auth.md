@@ -47,6 +47,18 @@ The tunnel health monitor exposes its settings, live status and manual probe thr
 
 Configuration details, probe criteria and restart behaviour are described in [Tunnel Health Watchdog](./tunnel-health).
 
+## Internal API groups
+
+The machine-readable specification embedded in the panel is served at `GET /api/v1/openapi.yaml`. Besides authentication, listeners, users and tunnel health, it documents the following management endpoints; all require an administrator JWT:
+
+| Group | Endpoints | Notes |
+| --- | --- | --- |
+| TOTP recovery codes | `GET/POST/DELETE /auth/totp/recovery`, `POST /auth/totp/setup`, `POST /auth/totp/enable`, `POST /auth/totp/disable` | Generate and revoke single-use codes. `POST /auth/login` accepts `totp_code` and `recovery_code`; `GET /auth/me` reports the remaining count. |
+| Panel migration | `POST /system/backup/migrate/preview`, `POST /system/backup/migrate/import`, `GET /system/backup/migrate/log` | Accepts 3x-ui, s-ui backups and Xray `config.json`; imports outbounds, groups and routing rules, and downloads the conversion log. |
+| Subscription templates | `/sub-templates`, `/sub-templates/active`, `/sub-templates/fetch-url`, `/sub-templates/{id}`, `/sub-templates/{id}/fetch` | Manage built-in, custom and URL-sourced templates. User subscription URLs accept `?template=<id>`. |
+| Server subscription sources | `/config/proxy-providers/status`, `/config/proxy-providers/{name}/update`, `/config/server-outbound-groups/{name}/runtime`, `/config/server-outbound-groups/{name}/select` | Inspect and refresh Mihomo `proxy-providers`, read group runtime state and switch select groups; `PATCH /config/server-routing` accepts `proxyProviders`. |
+| VPNGate | `GET /vpngate/servers`, `POST /vpngate/import` | List public servers and import native `openvpn` server outbounds. Apply the configuration afterwards. |
+
 ## GitHub OAuth
 
 When OAuth is enabled, `GET /api/v1/auth/oauth/github/start` redirects to GitHub. The callback no longer puts the JWT in the URL: on success it redirects to `/login?oauth_code=<one-time code>` (valid for 90 seconds and redeemable once), and the Web UI immediately calls `POST /api/v1/auth/oauth/github/exchange` with `{"code":"..."}` to redeem the session, at which point the server sets the `3m_ui_session` cookie. For non-web clients the exchange response includes `token`. A successful exchange returns `username` and `must_change_password`; failures redirect to `/login?oauth_error=...`. The admin settings are available at `GET/PUT /api/v1/auth/oauth/github/settings`.

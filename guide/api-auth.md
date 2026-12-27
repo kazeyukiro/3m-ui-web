@@ -49,6 +49,18 @@ CPU 数值为短时增量，间隔后的首次采样可能接近 0。完整规�
 配置项、探测判定与重启行为的细节见 [隧道健康自愈](./tunnel-health)。
 
 
+## 内部 API 分组
+
+面板内嵌的机器可读规格由 `GET /api/v1/openapi.yaml` 提供，除鉴权、节点、用户与隧道接口外，还收录以下管理端点，均要求管理员 JWT：
+
+| 分组 | 端点 | 说明 |
+| --- | --- | --- |
+| TOTP 恢复码 | `GET/POST/DELETE /auth/totp/recovery`、`POST /auth/totp/setup`、`POST /auth/totp/enable`、`POST /auth/totp/disable` | 生成与撤销一次性恢复码；`POST /auth/login` 接受 `totp_code` 与 `recovery_code`，`GET /auth/me` 返回剩余数量。 |
+| 面板迁移 | `POST /system/backup/migrate/preview`、`POST /system/backup/migrate/import`、`GET /system/backup/migrate/log` | 支持 3x-ui、s-ui 备份与 Xray `config.json`；导入出站、策略组与路由规则，并下载转换日志。 |
+| 订阅模板 | `/sub-templates`、`/sub-templates/active`、`/sub-templates/fetch-url`、`/sub-templates/{id}`、`/sub-templates/{id}/fetch` | 管理内置、自定义与链接模板；用户订阅 URL 支持 `?template=<id>`。 |
+| 服务端订阅源 | `/config/proxy-providers/status`、`/config/proxy-providers/{name}/update`、`/config/server-outbound-groups/{name}/runtime`、`/config/server-outbound-groups/{name}/select` | 查看与刷新 Mihomo `proxy-providers`，读取策略组运行状态并切换 select 组节点；`PATCH /config/server-routing` 接受 `proxyProviders`。 |
+| VPNGate | `GET /vpngate/servers`、`POST /vpngate/import` | 查询公共节点并导入为原生 `openvpn` 服务端出站；导入后仍需应用配置。 |
+
 ## GitHub OAuth
 
 启用后，`GET /api/v1/auth/oauth/github/start` 会跳转到 GitHub。回调不再把 JWT 放进 URL：验证通过后跳转到 `/login?oauth_code=<一次性代码>`（90 秒内有效，只能兑换一次），Web UI 随即调用 `POST /api/v1/auth/oauth/github/exchange`（请求体 `{"code":"..."}`）兑换会话，服务端写入 `3m_ui_session` Cookie；非 Web 客户端调用该接口时，响应体包含 `token`。兑换成功返回 `username` 与 `must_change_password`，失败跳转 `/login?oauth_error=...`。管理员配置接口为 `GET/PUT /api/v1/auth/oauth/github/settings`。
