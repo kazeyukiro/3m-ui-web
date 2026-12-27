@@ -28,6 +28,7 @@ const zhSidebar = [
     text: '面板',
     items: [
       { text: '面板配置', link: '/guide/panel-config' },
+      { text: '自定义 CSS', link: '/guide/custom-css' },
       { text: 'NAT 与端口', link: '/guide/nat-port' },
       { text: '入站管理（Listeners）', link: '/guide/listeners' },
       { text: '节点运行状态', link: '/guide/listener-runtime' },
@@ -85,6 +86,7 @@ const enSidebar = [
     text: 'Panel',
     items: [
       { text: 'Panel config', link: '/en/guide/panel-config' },
+      { text: 'Custom CSS', link: '/en/guide/custom-css' },
       { text: 'NAT & ports', link: '/en/guide/nat-port' },
       { text: 'Inbounds', link: '/en/guide/listeners' },
       { text: 'Listener runtime', link: '/en/guide/listener-runtime' },

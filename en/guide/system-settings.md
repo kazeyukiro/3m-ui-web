@@ -11,7 +11,7 @@ Panel **System settings** groups the operational options, most of which are stor
 
 Common groups:
 
-- Panel / UI (port, listen address, public URL, language and theme)
+- Panel / UI (port, listen address, public URL, language and theme); see [Custom CSS](./custom-css) for interface styles
 - Access profile, Telegram
 - Security & backup (password, two-factor, GitHub OAuth, backup & restore)
 - Subscription page
