@@ -58,7 +58,6 @@ CPU 数值为短时增量，间隔后的首次采样可能接近 0。完整规�
 | TOTP 恢复码 | `GET/POST/DELETE /auth/totp/recovery`、`POST /auth/totp/setup`、`POST /auth/totp/enable`、`POST /auth/totp/disable` | 生成与撤销一次性恢复码；`POST /auth/login` 接受 `totp_code` 与 `recovery_code`，`GET /auth/me` 返回剩余数量。 |
 | 面板迁移 | `POST /system/backup/migrate/preview`、`POST /system/backup/migrate/import`、`GET /system/backup/migrate/log` | 支持 3x-ui、s-ui 备份与 Xray `config.json`；导入出站、策略组与路由规则，并下载转换日志。 |
 | 订阅模板 | `/sub-templates`、`/sub-templates/active`、`/sub-templates/fetch-url`、`/sub-templates/{id}`、`/sub-templates/{id}/fetch` | 管理内置、自定义与链接模板；用户订阅 URL 支持 `?template=<id>`。 |
-| 服务端订阅源 | `/config/proxy-providers/status`、`/config/proxy-providers/{name}/update`、`/config/server-outbound-groups/{name}/runtime`、`/config/server-outbound-groups/{name}/select` | 查看与刷新 Mihomo `proxy-providers`，读取策略组运行状态并切换 select 组节点；`PATCH /config/server-routing` 接受 `proxyProviders`。 |
 | VPNGate | `GET /vpngate/servers`、`POST /vpngate/import` | 查询公共节点并导入为原生 `openvpn` 服务端出站；导入后仍需应用配置。 |
 
 ## GitHub OAuth

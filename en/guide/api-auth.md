@@ -56,7 +56,6 @@ The machine-readable specification embedded in the panel is served at `GET /api/
 | TOTP recovery codes | `GET/POST/DELETE /auth/totp/recovery`, `POST /auth/totp/setup`, `POST /auth/totp/enable`, `POST /auth/totp/disable` | Generate and revoke single-use codes. `POST /auth/login` accepts `totp_code` and `recovery_code`; `GET /auth/me` reports the remaining count. |
 | Panel migration | `POST /system/backup/migrate/preview`, `POST /system/backup/migrate/import`, `GET /system/backup/migrate/log` | Accepts 3x-ui, s-ui backups and Xray `config.json`; imports outbounds, groups and routing rules, and downloads the conversion log. |
 | Subscription templates | `/sub-templates`, `/sub-templates/active`, `/sub-templates/fetch-url`, `/sub-templates/{id}`, `/sub-templates/{id}/fetch` | Manage built-in, custom and URL-sourced templates. User subscription URLs accept `?template=<id>`. |
-| Server subscription sources | `/config/proxy-providers/status`, `/config/proxy-providers/{name}/update`, `/config/server-outbound-groups/{name}/runtime`, `/config/server-outbound-groups/{name}/select` | Inspect and refresh Mihomo `proxy-providers`, read group runtime state and switch select groups; `PATCH /config/server-routing` accepts `proxyProviders`. |
 | VPNGate | `GET /vpngate/servers`, `POST /vpngate/import` | List public servers and import native `openvpn` server outbounds. Apply the configuration afterwards. |
 
 ## GitHub OAuth

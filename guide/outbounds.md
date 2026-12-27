@@ -111,23 +111,10 @@ custom config "hand-written" defines proxies — move these entries to 出站管
 
 > 用脚本调用时，`proxy` 字段应**扁平**书写，即字段直接放在 `proxy` 对象上，不要再套一层 `options`。套错不会报错，但 `dialer-proxy` 之类的字段会落入 YAML 的 `options:` 子块并被 Mihomo 忽略，两跳链路会静默退化成一跳。前端与 OpenAPI 均按扁平结构下发。
 
-## 服务端出站订阅源
-
-出站管理下方提供**出站订阅源（Proxy providers）**，把外部 HTTP(S) 订阅作为 Mihomo 的 `proxy-providers` 引入服务端，供策略组引用。
-
-- 每个订阅源配置名称、URL、更新间隔、下载代理及可选的 `filter` / `exclude-filter` 正则；名称不能与已有出站、策略组或保留名冲突。
-- 保存并应用后，生成的 `proxy-providers` 使用 `type: http`、固定缓存路径 `./proxy-providers/<name>.yaml`、`proxy: DIRECT`、10 MiB 大小上限与健康检查。默认排除名为 `DIRECT` 的节点，避免订阅混入直连项。
-- 「立即拉取」调用内核的 `PUT /providers/proxies/{name}` 立即更新，不必等待计划间隔。
-- 引用订阅源的 select 策略组在 `use` 字段列出源名称，并设置 `empty-fallback: REJECT`。订阅拉取为空时内核不会回退到直连 `COMPATIBLE`，避免流量泄露。
-- 组内节点的当前运行状态通过 `GET /config/server-outbound-groups/:name/runtime` 查看；select 组可在面板下拉框中切换节点，对应 `PUT /config/server-outbound-groups/:name/select`。切换只影响运行中的内核，不改写保存的组配置。
-
-相关接口：`GET /config/proxy-providers/status`、`PUT /config/proxy-providers/:name/update`、`GET /config/server-outbound-groups/:name/runtime`、`PUT /config/server-outbound-groups/:name/select`。`PATCH /config/server-routing` 新增 `proxyProviders` 字段，只更新订阅源而不影响既有出站。
-
 ## VPNGate 住宅出口
 
 「出站管理」中的 VPNGate 卡片用于按国家、运营商或关键词检索 [VPNGate](https://www.vpngate.net/) 公共节点，并批量导入为服务端出站。
 
-- 实现保持轻量：直接复用 Mihomo 原生的 `openvpn` 出站承载 VPNGate 的证书配置，不安装 SoftEther 或 OpenVPN 守护进程，不创建 TUN/TAP 网卡，也不修改系统路由表。
 - 节点清单来自官方 CSV 接口，默认按 Score 排序并缓存 10 分钟；列表接口只返回摘要，不返回私钥或 OpenVPN Base64 配置。
 - CSV 本身不含 ISP 字段。指定 ISP 筛选时，面板通过 `ip-api.com` 批量查询 IP 归属并缓存 24 小时；查询失败时界面显示 `isp_lookup_error`，不会猜测或伪造运营商。
 - 导入时按所选 IP 解码并解析 OpenVPN 配置，经与手工出站相同的校验后写入「出站管理」，名称为 `vpngate-<国家代码>-<IP>`，重名自动追加序号，导入后默认启用。

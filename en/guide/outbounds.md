@@ -111,23 +111,10 @@ Names in query parameters must be URL encoded. An invalid definition returns 400
 
 > When a script calls the API, `proxy` fields should be sent flat, directly on the `proxy` object, without an `options` wrapper. A nested payload is accepted without error, but fields such as `dialer-proxy` then land in an `options:` sub-block that Mihomo ignores, and a two-hop chain degrades to one hop without warning. The frontend and the OpenAPI schema both send flat fields.
 
-## Server outbound subscription sources
-
-The **Proxy providers** section below Outbounds imports an external HTTP(S) subscription as a Mihomo `proxy-providers` entry for server-side groups to reference.
-
-- Each source has a name, URL, update interval, download proxy and optional `filter` / `exclude-filter` regular expressions. Names must not collide with existing outbounds, groups or reserved names.
-- Once saved and applied, the generated provider uses `type: http`, a fixed cache path of `./proxy-providers/<name>.yaml`, `proxy: DIRECT`, a 10 MiB size limit and health checks. A node named `DIRECT` is excluded by default so a direct entry in the subscription cannot be mistaken for a proxy.
-- **Fetch now** calls `PUT /providers/proxies/{name}` on the core to refresh the provider without waiting for the interval.
-- A select group referencing providers lists them under `use` and sets `empty-fallback: REJECT`. When a provider returns no nodes, the core rejects the connection instead of falling back to `COMPATIBLE` (direct), which would leak traffic.
-- Runtime members are read from `GET /config/server-outbound-groups/:name/runtime`. A node in a select group can be switched from the panel dropdown via `PUT /config/server-outbound-groups/:name/select`. Selection changes the running core only and does not rewrite saved group configuration.
-
-Related endpoints: `GET /config/proxy-providers/status`, `PUT /config/proxy-providers/:name/update`, `GET /config/server-outbound-groups/:name/runtime` and `PUT /config/server-outbound-groups/:name/select`. `PATCH /config/server-routing` accepts `proxyProviders` to update sources without touching existing outbounds.
-
 ## VPNGate residential egress
 
 The VPNGate card on the Outbounds page searches [VPNGate](https://www.vpngate.net/) public servers by country, ISP or keyword and imports them as server outbounds.
 
-- The implementation stays lightweight: VPNGate certificate profiles are carried by Mihomo's native `openvpn` outbound. No SoftEther or OpenVPN daemon is installed, no TUN/TAP interface is created, and the system routing table is not modified.
 - The server list comes from the official CSV endpoint, sorted by Score and cached for 10 minutes. The list endpoint returns summaries only, never private keys or OpenVPN Base64 profiles.
 - The CSV has no ISP column. When an ISP filter is used, the panel resolves IP ownership through `ip-api.com` in batches and caches the result for 24 hours. A lookup failure is reported as `isp_lookup_error` in the UI; ISP values are never guessed.
 - On import, each selected IP's OpenVPN profile is decoded and parsed, checked with the same validation as a manually added outbound, and saved under `vpngate-<country-code>-<IP>` with a numeric suffix when a name already exists. Imported outbounds are enabled by default.
