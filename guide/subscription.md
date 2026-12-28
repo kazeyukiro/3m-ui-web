@@ -31,7 +31,18 @@ description: 3m-ui · 订阅
 
 「路由规则 → 客户端订阅」下提供**订阅配置模板**，用于统一 Mihomo / Clash YAML 的基础结构（DNS、TUN、嗅探、规则集、分流规则等），用户拉取订阅时只需填入该用户的实际节点。
 
-- 内置模板：`builtin-cn`（中国大陆域名与 IP 直连）、`builtin-ru`（RU 直连）、`builtin-ir`（IR 直连），均配置 fake-ip DNS、`PROXY` 选择组与 `AUTO` 测速组。
+内置模板共 6 项。前三项配置 fake-ip DNS、`PROXY` 选择组与 `AUTO` 测速组；后三项取自上游 Mihomo 配置并按面板规范适配：
+
+| ID | 用途 | 规则来源 |
+|----|------|----------|
+| `builtin-cn` | 中国大陆域名与 IP 直连 | 面板内置 |
+| `builtin-ru` | 俄罗斯 IP 直连 | 面板内置 |
+| `builtin-ir` | 伊朗 IP 直连 | 面板内置 |
+| `builtin-myclash` | 全量分流，含地区、流媒体、AI、广告等策略组与规则集 | [AIsouler/MyClash](https://github.com/AIsouler/MyClash) `Config/mihomoConfig.yaml` |
+| `builtin-echs` | 多订阅分流，含子规则、地区故障转移与轮询下载组 | [echs-top/proxy](https://github.com/echs-top/proxy) `mihomo.yaml` |
+| `builtin-yixuan` | 地区策略分流，含中国香港、新加坡、日本、美国及排除组 | [YiXuanZX/rules](https://github.com/YiXuanZX/rules) `mihomo.yaml` |
+
+三项上游模板仅保留 Mihomo 标准配置键，剔除覆写脚本变量、`proxies`、`proxy-providers` 与 `listeners`，并将 `include-all`、`include-all-providers` 及 `use` 统一转换为 `include-all-proxies`。JavaScript 正则改写为 Go RE2 兼容形式，其中低倍率节点的复杂负向断言拆分为 `filter` 与 `exclude-filter`。规则集缓存路径按模板置于 `./ruleset/myclash/`、`./ruleset/echs/`、`./ruleset/yixuan/`，避免同名规则文件互相覆盖。渲染时若策略组的 `filter` 未命中任何用户节点，则写入 `REJECT`，以保证配置通过 Mihomo 校验且不产生误直连。客户端须能访问模板中 `rule-providers` 的上游下载域名。
 - 自定义模板可直接粘贴 YAML，也可从下载链接导入；内置模板可以复制为自定义后再修改，内置条目本身只读。
 - 保存时会清洗模板：移除顶层 `proxies`、`proxy-providers`、`listeners`，清除策略组中对具体节点的引用并改为 `include-all-proxies: true`，同时校验 `filter` / `exclude-filter` 正则并以警告列出被清理的内容。
 - 渲染时按当前用户的节点列表，结合 `filter`、`exclude-filter` 和 `exclude-type` 展开为显式的 `proxies` 列表，其余模板字段保持不变。模板未启用时维持原有订阅输出。

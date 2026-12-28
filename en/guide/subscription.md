@@ -31,7 +31,18 @@ Routing rules in a subscription come from **client configuration or routing temp
 
 **Subscription configuration templates** under **Routing → Client subscription** provide a common Mihomo / Clash YAML skeleton (DNS, TUN, sniffing, rule providers and routing rules). A user's actual nodes are filled in when the subscription is fetched.
 
-- Built-in templates: `builtin-cn` (direct routing for mainland China domains and IPs), `builtin-ru` (RU direct) and `builtin-ir` (IR direct). Each includes fake-ip DNS, a `PROXY` select group and an `AUTO` url-test group.
+There are six built-in templates. The first three include fake-ip DNS, a `PROXY` select group and an `AUTO` url-test group; the remaining three are adapted from upstream Mihomo profiles:
+
+| ID | Purpose | Rule source |
+|----|---------|-------------|
+| `builtin-cn` | Direct routing for mainland China domains and IPs | Built in |
+| `builtin-ru` | RU direct routing | Built in |
+| `builtin-ir` | IR direct routing | Built in |
+| `builtin-myclash` | Full split routing with region, media, AI and ad groups and rule providers | [AIsouler/MyClash](https://github.com/AIsouler/MyClash) `Config/mihomoConfig.yaml` |
+| `builtin-echs` | Multi-subscription routing with sub-rules, regional failovers and download balancers | [echs-top/proxy](https://github.com/echs-top/proxy) `mihomo.yaml` |
+| `builtin-yixuan` | Region-based routing with Hong Kong, China, Singapore, Japan, US and exclusion groups | [YiXuanZX/rules](https://github.com/YiXuanZX/rules) `mihomo.yaml` |
+
+The three adapted templates retain standard Mihomo keys only. Overwrite script variables, `proxies`, `proxy-providers` and `listeners` are removed, and `include-all`, `include-all-proxies` and `use` are normalized to `include-all-proxies`. JavaScript regular expressions are rewritten for Go RE2; the low-ratio node expression using negative lookarounds is split into `filter` and `exclude-filter`. Rule-provider cache paths are isolated under `./ruleset/myclash/`, `./ruleset/echs/` and `./ruleset/yixuan/` to prevent same-name files from overwriting one another. When a group's `filter` matches none of the subscriber nodes, rendering writes `REJECT` so the configuration remains valid for Mihomo without an unintended direct route. Clients must be able to reach the upstream URLs declared in `rule-providers`.
 - Custom templates can be entered as YAML or fetched from a download URL. A built-in template can be copied into a custom entry for editing; the built-in entries themselves are read-only.
 - Saving sanitizes the template: top-level `proxies`, `proxy-providers` and `listeners` are removed, references to concrete nodes inside groups are replaced with `include-all-proxies: true`, and `filter` / `exclude-filter` regular expressions are checked. Removed content is reported as warnings.
 - Rendering expands the current user's nodes into an explicit `proxies` list according to `filter`, `exclude-filter` and `exclude-type`, leaving the other template fields intact. With no active template, the default subscription output is unchanged.
