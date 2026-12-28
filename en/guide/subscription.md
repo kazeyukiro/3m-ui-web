@@ -27,31 +27,6 @@ Routing rules in a subscription come from **client configuration or routing temp
 
 `sub_pull_limit` is enforced on the user subscription path (returning HTTP 429 with `Retry-After: 3600` once the 24-hour window limit is reached). See [Users & traffic](./users-traffic).
 
-## Subscription configuration templates
-
-**Subscription configuration templates** under **Routing → Client subscription** provide a common Mihomo / Clash YAML skeleton (DNS, sniffing, rule providers and routing rules). A user's actual nodes are filled in when the subscription is fetched.
-
-There are six built-in templates. The first three include fake-ip DNS, a `PROXY` select group and an `AUTO` url-test group; the remaining three are adapted from upstream Mihomo profiles:
-
-| ID | Purpose | Rule source |
-|----|---------|-------------|
-| `builtin-cn` | Direct routing for mainland China domains and IPs | Built in |
-| `builtin-ru` | RU direct routing | Built in |
-| `builtin-ir` | IR direct routing | Built in |
-| `builtin-myclash` | Full split routing with region, media, AI and ad groups and rule providers | [AIsouler/MyClash](https://github.com/AIsouler/MyClash) `Config/mihomoConfig.yaml` |
-| `builtin-echs` | Multi-subscription routing with sub-rules, regional failovers and download balancers | [echs-top/proxy](https://github.com/echs-top/proxy) `mihomo.yaml` |
-| `builtin-yixuan` | Region-based routing with Hong Kong, China, Singapore, Japan, US and exclusion groups | [YiXuanZX/rules](https://github.com/YiXuanZX/rules) `mihomo.yaml` |
-
-The three adapted templates are prepared for subscription clients. Only standard Mihomo keys are retained; overwrite script variables, `proxies`, `proxy-providers`, `listeners` and TUN settings (including auto-route and DNS hijack) are removed, and `mixed-port` is set to `7890`. Policy suffixes that send name resolution through proxy groups are stripped from DNS server entries, `default-nameserver` contains pure IP addresses only, and rule-provider `proxy` and `path-in-bundle` fields are dropped so rule sets download directly without a startup dependency cycle. `include-all`, `include-all-providers` and `use` are normalized to `include-all-proxies`, and JavaScript regular expressions are rewritten for Go RE2; the low-ratio node expression using negative lookarounds is split into `filter` and `exclude-filter`. Health-check groups without a probe URL use `https://captive.apple.com`, the fake-ip range is normalized to `198.18.0.1/16`, and default selectors prefer a group containing all subscriber nodes. Rule-provider cache paths are isolated under `./ruleset/myclash/`, `./ruleset/echs/` and `./ruleset/yixuan/`. When a group's `filter` matches none of the subscriber nodes, rendering writes `REJECT` so the configuration remains valid for Mihomo without an unintended direct route. Clients must be able to reach the upstream URLs declared in `rule-providers`.
-- Custom templates can be entered as YAML or fetched from a download URL. A built-in template can be copied into a custom entry for editing; the built-in entries themselves are read-only.
-- Saving sanitizes the template: top-level `proxies`, `proxy-providers` and `listeners` are removed, references to concrete nodes inside groups are replaced with `include-all-proxies: true`, and `filter` / `exclude-filter` regular expressions are checked. Removed content is reported as warnings.
-- Rendering expands the current user's nodes into an explicit `proxies` list according to `filter`, `exclude-filter` and `exclude-type`, leaving the other template fields intact. With no active template, the default subscription output is unchanged.
-- Templates apply only to Mihomo / Clash YAML; `singbox`, `loon`, `surge`, `quanx`, `v2ray` and other native formats are unaffected.
-- To preview one template, append `?template=<id>` to the subscription URL, for example `?template=builtin-cn`.
-- A template with a source URL can refresh on an `auto_hours` schedule or on demand with **Fetch from link**. Downloads are limited to HTTP(S) and 2 MiB, and private or loopback addresses are blocked as an SSRF guard.
-
-Template state lives in `panel_settings[subscription_profile_templates]`. Management endpoints under `/api/v1/sub-templates` are `GET ""` (list), `POST /active` (select active), `POST ""` (create), `PUT /:id` (edit), `DELETE /:id` (delete), `POST /fetch-url` (preview from link) and `POST /:id/fetch` (refresh from link).
-
 ## Subscription information page
 
 Appending `?html=1` to a user subscription URL opens the **subscription information page**:
