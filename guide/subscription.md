@@ -29,7 +29,7 @@ description: 3m-ui · 订阅
 
 ## 订阅配置模板
 
-「路由规则 → 客户端订阅」下提供**订阅配置模板**，用于统一 Mihomo / Clash YAML 的基础结构（DNS、TUN、嗅探、规则集、分流规则等），用户拉取订阅时只需填入该用户的实际节点。
+「路由规则 → 客户端订阅」下提供**订阅配置模板**，用于统一 Mihomo / Clash YAML 的基础结构（DNS、嗅探、规则集、分流规则等），用户拉取订阅时只需填入该用户的实际节点。
 
 内置模板共 6 项。前三项配置 fake-ip DNS、`PROXY` 选择组与 `AUTO` 测速组；后三项取自上游 Mihomo 配置并按面板规范适配：
 
@@ -42,7 +42,7 @@ description: 3m-ui · 订阅
 | `builtin-echs` | 多订阅分流，含子规则、地区故障转移与轮询下载组 | [echs-top/proxy](https://github.com/echs-top/proxy) `mihomo.yaml` |
 | `builtin-yixuan` | 地区策略分流，含中国香港、新加坡、日本、美国及排除组 | [YiXuanZX/rules](https://github.com/YiXuanZX/rules) `mihomo.yaml` |
 
-三项上游模板仅保留 Mihomo 标准配置键，剔除覆写脚本变量、`proxies`、`proxy-providers` 与 `listeners`，并将 `include-all`、`include-all-providers` 及 `use` 统一转换为 `include-all-proxies`。JavaScript 正则改写为 Go RE2 兼容形式，其中低倍率节点的复杂负向断言拆分为 `filter` 与 `exclude-filter`。规则集缓存路径按模板置于 `./ruleset/myclash/`、`./ruleset/echs/`、`./ruleset/yixuan/`，避免同名规则文件互相覆盖。渲染时若策略组的 `filter` 未命中任何用户节点，则写入 `REJECT`，以保证配置通过 Mihomo 校验且不产生误直连。客户端须能访问模板中 `rule-providers` 的上游下载域名。
+三项上游模板按订阅客户端场景适配，仅保留 Mihomo 标准配置键，移除覆写脚本变量、`proxies`、`proxy-providers`、`listeners` 及 TUN 配置（含自动路由与 DNS 劫持），`mixed-port` 统一设为 `7890`。DNS 服务器地址去除指向策略组的出站后缀，`default-nameserver` 仅保留纯 IP，避免域名解析依赖代理连接；规则集移除 `proxy` 与 `path-in-bundle` 字段，直接按上游地址下载，避免启动时形成依赖环路。`include-all`、`include-all-providers` 及 `use` 统一转换为 `include-all-proxies`，JavaScript 正则改写为 Go RE2 兼容形式，低倍率节点的复杂负向断言拆分为 `filter` 与 `exclude-filter`。测速组缺少探测地址时补 `https://captive.apple.com`，`fake-ip` 地址段统一为 `198.18.0.1/16`，默认选择组优先指向包含全部节点的组。规则集缓存路径按模板置于 `./ruleset/myclash/`、`./ruleset/echs/`、`./ruleset/yixuan/`。渲染时若策略组的 `filter` 未命中任何用户节点，则写入 `REJECT`，保证配置通过 Mihomo 校验且不产生误直连。客户端须能访问模板中 `rule-providers` 的上游下载域名。
 - 自定义模板可直接粘贴 YAML，也可从下载链接导入；内置模板可以复制为自定义后再修改，内置条目本身只读。
 - 保存时会清洗模板：移除顶层 `proxies`、`proxy-providers`、`listeners`，清除策略组中对具体节点的引用并改为 `include-all-proxies: true`，同时校验 `filter` / `exclude-filter` 正则并以警告列出被清理的内容。
 - 渲染时按当前用户的节点列表，结合 `filter`、`exclude-filter` 和 `exclude-type` 展开为显式的 `proxies` 列表，其余模板字段保持不变。模板未启用时维持原有订阅输出。
