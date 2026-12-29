@@ -5,7 +5,7 @@ description: 3m-ui · Inbounds
 
 # Inbounds
 
-Inbound listeners are created from the panel, and the protocol model follows the official Mihomo `listeners` (VLESS, VMess, Trojan, Shadowsocks, Snell, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, Naive, HTTP and SOCKS).
+Inbound listeners are created from the panel, and the protocol model follows the official Mihomo `listeners` (VLESS, VMess, Trojan, Shadowsocks, Snell, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, Naive, Tsubasa, HTTP and SOCKS).
 
 ## Add and edit dialog
 
@@ -41,6 +41,7 @@ The Stream tab lists the transports the current protocol supports, and only one 
 | Mieru | TCP or UDP | None |
 | Sudoku | Fixed TCP, HTTPMask enabled by default | HTTPMask switch, mode (`legacy`, `stream`, `poll`, `auto`, `ws`) and path prefix |
 | Naive | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
+| Tsubasa | Fixed UDP stream transport (Alpha core required) | None; settings live on the Protocol tab, with the UDP FEC switch on Stream |
 | TrustTunnel | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
 | AnyTLS, HTTP, SOCKS | No stream transport layer | A note describing the protocol's native transport |
 
@@ -141,6 +142,10 @@ Naive has no standard upstream share-URI scheme, and the panel does not invent o
 - **Single-node API**: `GET /api/v1/nodes/{id}/uri` returns an empty `uris` array for Naive and supplies the Mihomo client YAML in `client_yaml` (address, port, `username`, `password`, SNI or self-signed `ca`, etc.). The admin Share → URI tab renders only `uris` and shows an error-free empty-state hint; read `client_yaml` via the API or a YAML subscription when configuring a client manually.
 
 The full matrix is documented in [Subscription formats & target](./subscription-formats#how-naive-nodes-behave-across-clients).
+
+## Tsubasa inbound
+
+Tsubasa v2 Streams is a UDP stream transport added in mihomo Alpha. It is available only in `Prerelease-Alpha` builds from `alpha-6d6c306` onwards; stable `v1.19.36` does not include it. The inbound accepts a shared password, a `users` map and `peers` entries for password rotation. It has no TLS certificate fields and no WS, gRPC or XHTTP transport layer. Subscriptions export Mihomo YAML only and generate no share URI. See [Tsubasa inbound and outbound](./tsubasa) for the full field list, export rules and real-machine verification.
 
 ## Protocol and transport limits
 
