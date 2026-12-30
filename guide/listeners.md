@@ -5,7 +5,7 @@ description: 3m-ui · 入站管理（Listeners）
 
 # 入站管理（Listeners）
 
-面板创建的入站 Listener 沿用 Mihomo 官方 `listeners` 的协议模型，支持 VLESS、VMess、Trojan、Shadowsocks、Snell、Hysteria2、TUIC v4/v5、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel、Naive、Tsubasa 以及 HTTP、SOCKS。
+面板创建的入站 Listener 沿用 Mihomo 官方 `listeners` 的协议模型，支持 VLESS、VMess、Trojan、Shadowsocks、Snell、Hysteria2、TUIC v4/v5、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel、Naive 以及 HTTP、SOCKS。
 
 ## 添加与编辑
 
@@ -41,7 +41,6 @@ description: 3m-ui · 入站管理（Listeners）
 | Mieru | TCP 或 UDP | 无 |
 | Sudoku | 固定 TCP，默认启用 HTTPMask | HTTPMask 开关、模式（`legacy`、`stream`、`poll`、`auto`、`ws`）与路径前缀 |
 | Naive | TCP、UDP 或两者 | 勾选 UDP 后显示 QUIC 拥塞控制参数 |
-| Tsubasa | 固定 UDP 流传输（需 Alpha 核心） | 无，参数在协议页签；UDP FEC 开关在传输页签 |
 | TrustTunnel | TCP、UDP 或两者 | 勾选 UDP 后显示 QUIC 拥塞控制参数 |
 | AnyTLS、HTTP、SOCKS | 无流传输层 | 只显示该协议传输方式的说明 |
 
@@ -144,10 +143,6 @@ Naive 没有统一的上游分享 URI 规范，面板不为其编造链接：`Na
 - **单节点接口**：`GET /api/v1/nodes/{id}/uri` 对 Naive 返回空 `uris` 数组，并在 `client_yaml` 中给出 Mihomo 客户端 YAML（含地址、端口、`username`、`password`、SNI 或自签证书 `ca` 等）。管理端「分享 / 订阅 → URI」页签只展示 `uris` 并提示无法生成链接，手动配置客户端参数时需读取该接口的 `client_yaml` 或订阅 YAML。
 
 协议取舍的完整说明见 [订阅格式与 target](./subscription-formats#naive-节点的跨客户端处理)。
-
-## Tsubasa 入站
-
-Tsubasa v2 Streams 是 mihomo Alpha 新增的 UDP 流传输协议，仅 `Prerelease-Alpha` 的 `alpha-6d6c306` 及以后构建提供，稳定版 `v1.19.36` 不含该协议。入站支持共享密码、`users` 映射与 `peers` 多密码轮换；没有 TLS 证书字段，也没有 WS、gRPC、XHTTP 传输层。订阅仅导出 Mihomo YAML，不生成分享 URI。完整字段、导出规则与真机验证结果见 [Tsubasa 入站与出站](./tsubasa)。
 
 ## 协议与传输的组合限制
 
