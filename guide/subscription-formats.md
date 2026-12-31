@@ -106,7 +106,7 @@ Shadowrocket 列表先通过 `GenerateUserShareLinks` 收集链接。它与 `Gen
 - 允许的 URI scheme：`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria2`、`hy2`、`tuic`、`anytls`、`snell`、`mieru`、`sudoku`、`trusttunnel`。
 - `tuic://` 链接进一步检查 userinfo：必须是 `uuid:password` 两段形式（TUIC v5）；只有单个 token 的 TUIC v4 链接会被剔除。
 - 白名单之外的 scheme（包括 `shadowquic`，以及外部镜像链接中混入的 `naive+https` / `naive+quic` / 裸 `https` 等）一律剔除。
-- 本地面板协议的分享 URI 构建器 `ClientURIs` 只覆盖 Shadowsocks、Snell、VLESS、VMess、Trojan、Hysteria2、TUIC（v4/v5）、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel。Naive 以及 HTTP、SOCKS 入站不在其中，因此本地这类节点在生成链接列表时就不存在。
+- 本地面板协议的分享 URI 构建器 `ClientURIs` 只覆盖 Shadowsocks、Snell、VLESS、VMess、Trojan、Hysteria2、TUIC（v4/v5）、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel。Naive 以及 HTTP、SOCKS 入站不在其中。Naive 不会生成分享链接；HTTP、SOCKS 入站会由备用的 `protocol.ExportShareURIs` 生成 `http://`、`socks5://` 链接，这两个 scheme 随后被 Shadowrocket 白名单剔除。
 
 筛选后若一个链接都不剩，接口返回 **422** 并在错误信息中说明原因（包含协议本身没有分享 URI 时的替代 target 提示）。若部分节点被跳过但仍有可用链接，则正常返回 200，被跳过的节点不会出现在列表中。
 
@@ -184,12 +184,12 @@ sing-box://import-remote?url=https%3A%2F%2Fexample.com%2Fapi%2Fv1%2Fclient%2Fsub
 
 三者都由后端本地生成，不调用外部 subconverter，共用同一条装配流程：
 
-1. 通过 `clientShareLinks` 获取用户的分享 URI 列表（与 `v2ray` Base64 的链接来源一致，含远程镜像 URI）。
+1. 通过 `GenerateUserShareLinks` 获取用户的分享 URI 列表（与 `v2ray` Base64 的链接来源一致，含远程镜像 URI）。
 2. 逐条用 `parseShareURI` 解析。`parseShareURI` 能识别的 scheme 为 `ss`/`shadowsocks`、`vmess`、`vless`、`trojan`、`hysteria2`/`hy2`、`tuic`、`anytls`、`snell`、`mieru`、`shadowquic`、`sudoku`、`trusttunnel`；其他 scheme 或解析失败的行输出为注释 `# unparsable share link skipped: …`。
 3. 节点名按顺序去重（重名依次追加 `-2`、`-3`）。协议不被支持或参数超出闭集时，输出注释 `# 节点名: 原因`，不生成节点行；只有成功渲染的节点才会进入 Surge 策略组引用。
 4. 输出 Content-Type 均为 `text/plain; charset=utf-8`，文件名后缀为 `.conf`，并写入 `Subscription-Userinfo` 等用户订阅响应头。
 
-由于入口是分享 URI 列表，本地没有分享 URI 的协议（Naive、HTTP、SOCKS）不会进入这条流程（见上一节）。远程镜像链接在 Base64 列表与这三份原生配置中保留上游链接自身的名称标签；`R<远端ID>-` 前缀只出现在 YAML 与 JSON 的对象命名中。
+由于入口是分享 URI 列表，本地没有分享 URI 的协议（如 Naive）不会进入这条流程。本地 HTTP、SOCKS 入站会生成 `http://`、`socks5://` 链接，但 `parseShareURI` 不识别这两个 scheme，输出为跳过注释（见上一节）。远程镜像链接在 Base64 列表与这三份原生配置中保留上游链接自身的名称标签；`R<远端ID>-` 前缀只出现在 YAML 与 JSON 的对象命名中。
 
 ### 协议支持对照
 

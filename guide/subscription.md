@@ -50,7 +50,7 @@ description: 3m-ui · 订阅
 | 节点列表 | 每条来自分享链接列表的节点显示协议徽章、链接名称与元信息、单条复制按钮和原始 URI 文本，并提供「全部复制」按钮 |
 | 流量趋势 | 可折叠的历史流量卡片，时间范围按钮为 `1h`、`24h`（默认选中）、`7d`、`30d`，数据接口为 `HistoryURL`，见 [流量历史与实时速率](./traffic-history) |
 
-节点列表的数据来源是 `GenerateUserBase64Subscription` 解码出的分享链接。因此**没有分享 URI 的协议（如 Naive、HTTP、SOCKS）不会出现在信息页的节点列表里**，即使这些协议能够正常出现在 `?target=mihomo` 的 YAML 中。
+节点列表的数据来源是 `GenerateUserShareLinks` 返回的分享链接。因此**没有分享 URI 的协议（如 Naive）不会出现在信息页的节点列表里**，即使这些协议能够正常出现在 `?target=mihomo` 的 YAML 中。
 
 页面的 CSP 响应头按当次响应为内联脚本生成 sha256 哈希，**不使用** `unsafe-inline`，因此内置页面与自定义主题的内联脚本均可执行。
 

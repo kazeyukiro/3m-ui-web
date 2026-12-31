@@ -106,7 +106,7 @@ The Shadowrocket list is collected by `GenerateUserShareLinks`. It shares the co
 - Allowed URI schemes: `ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria2`, `hy2`, `tuic`, `anytls`, `snell`, `mieru`, `sudoku`, `trusttunnel`.
 - `tuic://` userinfo must be in `uuid:password` form (TUIC v5). TUIC v4 token-only links with no password are dropped.
 - Any scheme outside that allowlist is dropped, including `shadowquic` and `naive+https` / `naive+quic` / bare `https` arriving from external mirror URIs.
-- The local share-URI builder `ClientURIs` covers only Shadowsocks, Snell, VLESS, VMess, Trojan, Hysteria2, TUIC (v4/v5), ShadowQUIC, AnyTLS, Mieru, Sudoku and TrustTunnel. Local Naive, HTTP and SOCKS inbounds are not supported by it, so they never produce a link to begin with.
+- The local share-URI builder `ClientURIs` covers only Shadowsocks, Snell, VLESS, VMess, Trojan, Hysteria2, TUIC (v4/v5), ShadowQUIC, AnyTLS, Mieru, Sudoku and TrustTunnel. Local Naive, HTTP and SOCKS inbounds are not supported by it. Naive generates no share link; HTTP and SOCKS inbounds fall back to `protocol.ExportShareURIs`, which generates `http://` and `socks5://` links, and the Shadowrocket allowlist then drops both schemes.
 
 If no links remain after filtering, the endpoint returns **422** with an explanatory error (including alternative targets when protocols have no share URI). If only some links are skipped, the endpoint returns 200 with the remaining links.
 
@@ -184,12 +184,12 @@ sing-box://import-remote?url=https%3A%2F%2Fexample.com%2Fapi%2Fv1%2Fclient%2Fsub
 
 All three are generated locally by the panel without an external subconverter and share one assembly pipeline:
 
-1. Obtain the user's share URIs through `clientShareLinks` (the same source as `v2ray` Base64, including remote mirror URIs).
+1. Obtain the user's share URIs through `GenerateUserShareLinks` (the same source as `v2ray` Base64, including remote mirror URIs).
 2. Parse each line with `parseShareURI`, which accepts `ss`/`shadowsocks`, `vmess`, `vless`, `trojan`, `hysteria2`/`hy2`, `tuic`, `anytls`, `snell`, `mieru`, `shadowquic`, `sudoku` and `trusttunnel`. Lines with another scheme or a parse error become `# unparsable share link skipped: …`.
 3. Deduplicate names in order (`-2`, `-3` suffixes). Unsupported protocols or out-of-set parameters emit `# <node name>: <reason>` instead of a node line, and only rendered nodes are referenced by Surge's policy group.
 4. Serve as `text/plain; charset=utf-8` with a `.conf` filename and the user subscription headers.
 
-Because the pipeline starts from share URIs, local protocols without share URIs (Naive, HTTP, SOCKS) never reach it. Mirror links keep the labels in their upstream URIs in Base64 and these native profiles; the `R<remote ID>-` prefix applies to YAML and JSON object names.
+Because the pipeline starts from share URIs, local protocols without share URIs (such as Naive) never reach it. Local HTTP and SOCKS inbounds generate `http://` and `socks5://` links, but `parseShareURI` does not recognize these schemes, so they are written as skip comments. Mirror links keep the labels in their upstream URIs in Base64 and these native profiles; the `R<remote ID>-` prefix applies to YAML and JSON object names.
 
 ### Protocol support matrix
 

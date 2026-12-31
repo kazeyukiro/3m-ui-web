@@ -50,7 +50,7 @@ The built-in page is a single-file HTML document that stays readable without Jav
 | Node list | One row per share-link URI with a protocol badge, fragment name and metadata, a per-node copy button and the raw URI text, plus a "copy all" button |
 | Traffic trend | Collapsible history card with `1h`, `24h` (default active), `7d` and `30d` range buttons backed by `HistoryURL`; see [Traffic history and live rates](./traffic-history) |
 
-The node list is populated from the decoded `GenerateUserBase64Subscription` links. Consequently, **protocols without share URIs (such as Naive, HTTP and SOCKS) do not appear in the node list**, even though they are included in the `?target=mihomo` YAML.
+The node list is populated from the share links returned by `GenerateUserShareLinks`. Consequently, **protocols without share URIs (such as Naive) do not appear in the node list**, even though they are included in the `?target=mihomo` YAML.
 
 The Content-Security-Policy header carries per-response sha256 hashes for the inline scripts without `unsafe-inline`, so inline scripts in both the built-in template and custom themes run.
 
