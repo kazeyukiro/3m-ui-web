@@ -101,12 +101,18 @@ Shadowrocket's native **Subscribe** server type consumes a Base64-encoded list o
 
 ### Link sources and protocol filtering
 
-The Shadowrocket list is collected by `GenerateUserShareLinks`. It shares the collection logic of `GenerateUserBase64Subscription` (local listeners via `ClientURIsWithCredentials` or `protocol.ExportShareURIs`, plus `ShareURI` and `ShareURIsJSON` stored on bound remote mirrors), but returns the links one by one and splits multi-line entries into separate links. The collected links are then filtered:
+The Shadowrocket list collects nodes from three sources:
 
-- Allowed URI schemes: `ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria2`, `hy2`, `tuic`, `anytls`, `snell`, `mieru`, `sudoku`, `trusttunnel`.
-- `tuic://` userinfo must be in `uuid:password` form (TUIC v5). TUIC v4 token-only links with no password are dropped.
-- Any scheme outside that allowlist is dropped, including `shadowquic` and `naive+https` / `naive+quic` / bare `https` arriving from external mirror URIs.
-- The local share-URI builder `ClientURIs` covers only Shadowsocks, Snell, VLESS, VMess, Trojan, Hysteria2, TUIC (v4/v5), ShadowQUIC, AnyTLS, Mieru, Sudoku and TrustTunnel. Local Naive, HTTP and SOCKS inbounds are not supported by it. Naive generates no share link; HTTP and SOCKS inbounds fall back to `protocol.ExportShareURIs`, which generates `http://` and `socks5://` links, and the Shadowrocket allowlist then drops both schemes.
+1. **Bound local listeners**: generated via `ClientURIsWithCredentials` / `protocol.ExportShareURIs`, with a Mihomo proxy-map fallback (`proxyMapToShadowrocketURI`) for protocols without a legacy share URI (such as Mieru) and for TLS-enabled HTTP / SOCKS / Mixed listeners.
+2. **Remote cluster mirrors**: uses stored `ShareURI` first and falls back to converting `ClientYAML` proxy maps when no URI is stored.
+3. **External subscription links** (user `ExternalLinks`): fetched via `mergeExternalSubscriptionLinks` (the same Clash/Mihomo YAML source used by Clash and sing-box) and converted into Shadowrocket-compatible URIs.
+
+Collected links are filtered against the verified protocol rules (grounded in Sub-Store `shadowrocket.js` / `uri.js`, Xboard `Shadowrocket.php`, and `enfein/mieru`):
+
+- Allowed URI schemes: `ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria`, `hysteria2`, `hy2`, `tuic`, `anytls`, `snell`, `mierus`, `mieru`, `socks`, `socks5`, `socks5+tls`, `http`, `https`, `wireguard`, `wg`.
+- `tuic://` links must carry `uuid:password` (TUIC v5); bare-token TUIC v4 links are dropped.
+- `snell://` links accept versions 1–6 and skip the unsupported `shadow-tls` + `obfs` combination.
+- Unsupported or unverified protocols are dropped: `shadowquic`, `naive` (`naive+https` / `naive+quic`), `tsubasa`, `sudoku`, `trusttunnel`, and auxiliary `tunnel` / `hysteria2-realm` listeners.
 
 If no links remain after filtering, the endpoint returns **422** with an explanatory error (including alternative targets when protocols have no share URI). If only some links are skipped, the endpoint returns 200 with the remaining links.
 
@@ -122,7 +128,9 @@ Each accepted link is normalized. Apart from the Shadowsocks and Snell conversio
 - Shadowsocks (`ss`) SIP002 links: if the userinfo contains `+` or `/`, it is decoded and re-encoded as URL-safe Base64 (`-`, `_`). If the link has a `plugin` parameter and no `/` after `host:port`, a `/` is appended.
 - Snell (`snell`) links carrying a `psk` parameter are rewritten into Shadowrocket form: `psk` is removed from the query; if `obfs` is set and not `none`, it becomes `plugin=obfs-local;obfs=<mode>` (plus `;obfs-host=<value>` when `obfs-host` is present), and `obfs` and `obfs-host` are removed. With `version=5` or a plugin, the output is `snell://<Base64(chacha20-ietf-poly1305:<psk>)>@<host:port>`; otherwise it is `snell://<Base64(chacha20-ietf-poly1305:<psk>@<host:port>)>`, followed by the remaining query parameters.
 - TUIC (`tuic`) links that have `congestion_control` but no `congestion_controller` get `congestion_controller=<congestion_control value>`.
-- Standard Base64 JSON VMess (`vmess`) links: the display name is the fragment, or the JSON `ps` when there is no fragment. If the JSON has no `skip-cert-verify` and `allowInsecure` is truthy, `skip-cert-verify: true` is written. VMess links that cannot be parsed as JSON are left unchanged.
+- VMess (`vmess`) links: standard nodes stay in Base64 JSON form (display name from fragment or `ps`, mirroring `allowInsecure` into `skip-cert-verify: true`); nodes with REALITY (`tls: "reality"` or non-empty `pbk`, with `aid` 0) are rewritten to Xray query-URI form `vmess://<uuid>@<host>:<port>?type=...&security=reality&pbk=...&sid=...&sni=...&fp=...&allowInsecure=1#<name>`.
+- Mieru (`mieru` / `mierus`) links: panel `mieru://user:pass@host:port?transport=...#name` links are normalized to the official simple sharing link `mierus://<user>:<pass>@<host>?port=<port>&protocol=<TCP|UDP>&profile=<name>` (with `profile` deduplicated in the shared name namespace and no `#fragment`).
+- SOCKS5 (`socks5`) and HTTP/HTTPS links: plain `socks5://` is normalized to `socks://[<Base64(user:pass)>@]<host>:<port>#<name>`; TLS-enabled listeners emit `socks5+tls://` or `https://` with `sni` and `allowInsecure=1`.
 - Display-name deduplication: the fragment (for VMess, the display name determined above) is URL-decoded and shares one namespace with VMess `ps` values. Duplicates try `name-2`, `name-3` and skip names already taken (for example, with `HK` and `HK-2` present, the next `HK` becomes `HK-3`). For non-VMess links the result is re-encoded into the fragment, and links without a fragment do not gain one; for VMess links it is written to the JSON `ps`.
 
 ### Import entry points

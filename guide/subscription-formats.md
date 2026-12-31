@@ -101,12 +101,18 @@ Shadowrocket 的「Subscribe（订阅）」可直接读取 Base64 编码的分�
 
 ### 链接来源与协议取舍
 
-Shadowrocket 列表先通过 `GenerateUserShareLinks` 收集链接。它与 `GenerateUserBase64Subscription` 共用同一套收集逻辑（本机节点经 `ClientURIsWithCredentials` 或 `protocol.ExportShareURIs` 生成，再追加绑定远程镜像保存的 `ShareURI` 与 `ShareURIsJSON`），区别是直接返回逐条链接，并且会把一个条目中的多行拆成单独的链接。收集到的链接随后按白名单筛选：
+Shadowrocket 列表从三类来源收集节点：
 
-- 允许的 URI scheme：`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria2`、`hy2`、`tuic`、`anytls`、`snell`、`mieru`、`sudoku`、`trusttunnel`。
+1. **本机绑定入站**：优先经 `ClientURIsWithCredentials` / `protocol.ExportShareURIs` 生成分享链接；对没有传统分享链接的入站（如 Mieru）或启用了 TLS 的 HTTP / SOCKS / Mixed 入站，回退到 Mihomo 代理映射并通过 `proxyMapToShadowrocketURI` 转换为对应 URI。
+2. **远程集群镜像**：优先使用镜像保存的 `ShareURI`，仅有 `ClientYAML` 时按代理映射转换。
+3. **外部订阅链接**（用户的 `ExternalLinks`）：与 Clash / sing-box 共用 `mergeExternalSubscriptionLinks` 拉取外部 Clash/Mihomo YAML 节点并转换为 Shadowrocket 兼容 URI。
+
+收集到的链接随后按白名单与协议规则筛选（参考 Sub-Store `shadowrocket.js` / `uri.js`、Xboard `Shadowrocket.php` 与 `enfein/mieru` 规范）：
+
+- 允许的 URI scheme：`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria`、`hysteria2`、`hy2`、`tuic`、`anytls`、`snell`、`mierus`、`mieru`、`socks`、`socks5`、`socks5+tls`、`http`、`https`、`wireguard`、`wg`。
 - `tuic://` 链接进一步检查 userinfo：必须是 `uuid:password` 两段形式（TUIC v5）；只有单个 token 的 TUIC v4 链接会被剔除。
-- 白名单之外的 scheme（包括 `shadowquic`，以及外部镜像链接中混入的 `naive+https` / `naive+quic` / 裸 `https` 等）一律剔除。
-- 本地面板协议的分享 URI 构建器 `ClientURIs` 只覆盖 Shadowsocks、Snell、VLESS、VMess、Trojan、Hysteria2、TUIC（v4/v5）、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel。Naive 以及 HTTP、SOCKS 入站不在其中。Naive 不会生成分享链接；HTTP、SOCKS 入站会由备用的 `protocol.ExportShareURIs` 生成 `http://`、`socks5://` 链接，这两个 scheme 随后被 Shadowrocket 白名单剔除。
+- `snell://` 链接仅允许 v1–v6，且跳过同时配置 `shadow-tls` 与 `obfs` 的冲突组合。
+- Shadowrocket 不支持或无标准 URI 规范的协议一律跳过：`shadowquic`、`naive`（`naive+https` / `naive+quic`）、`tsubasa`、`sudoku`、`trusttunnel` 以及辅助入站 `tunnel` / `hysteria2-realm`。
 
 筛选后若一个链接都不剩，接口返回 **422** 并在错误信息中说明原因（包含协议本身没有分享 URI 时的替代 target 提示）。若部分节点被跳过但仍有可用链接，则正常返回 200，被跳过的节点不会出现在列表中。
 
@@ -122,7 +128,9 @@ Shadowrocket 列表先通过 `GenerateUserShareLinks` 收集链接。它与 `Gen
 - Shadowsocks（`ss`）SIP002 链接：userinfo 中含有 `+` 或 `/` 时，先解码再改用 URL 安全的 Base64（`-`、`_`）重新编码；带 `plugin` 参数且 `host:port` 后没有 `/` 时，补上 `/`。
 - Snell（`snell`）链接带 `psk` 参数时改写为 Shadowrocket 形式：把 `psk` 从查询参数中移除；`obfs` 不为空且不为 `none` 时转成 `plugin=obfs-local;obfs=<模式>`（有 `obfs-host` 时追加 `;obfs-host=<值>`）并移除 `obfs`、`obfs-host`。`version=5` 或带 plugin 时，输出 `snell://<Base64(chacha20-ietf-poly1305:<psk>)>@<host:port>`；其余情况输出 `snell://<Base64(chacha20-ietf-poly1305:<psk>@<host:port>)>`，后面接剩余查询参数。
 - TUIC（`tuic`）链接带 `congestion_control` 且没有 `congestion_controller` 时，补上 `congestion_controller=<congestion_control 的值>`。
-- VMess（`vmess`）的标准 Base64 JSON 链接：显示名取 fragment，fragment 为空时取 JSON 中的 `ps`；JSON 中没有 `skip-cert-verify` 且 `allowInsecure` 为真值时，写入 `skip-cert-verify: true`。无法解析为 JSON 的 VMess 链接保持原样。
+- VMess（`vmess`）链接：普通节点保持标准 Base64 JSON 形式（显示名取 fragment 或 JSON 的 `ps`，并镜像 `allowInsecure` 到 `skip-cert-verify: true`）；携带 REALITY 参数（`tls: "reality"` 或 `pbk` 非空，且 `aid` 为 0）时，转换为 Xray 查询参数形式 `vmess://<uuid>@<host>:<port>?type=...&security=reality&pbk=...&sid=...&sni=...&fp=...&allowInsecure=1#<名称>`。
+- Mieru（`mieru` / `mierus`）链接：面板 `mieru://user:pass@host:port?transport=...#名称` 规范化为官方简洁分享链接 `mierus://<user>:<pass>@<host>?port=<端口>&protocol=<TCP|UDP>&profile=<名称>`（节点名写入 `profile` 并参与全局去重，不附加 `#fragment`）。
+- SOCKS5（`socks5`）与 HTTP/HTTPS 链接：明文 `socks5://` 规范化为 `socks://[<Base64(user:pass)>@]<host>:<port>#<名称>`；启用 TLS 时输出 `socks5+tls://` 或 `https://` 并保留 `sni` / `allowInsecure=1`。
 - 节点显示名去重：fragment（VMess 为上面确定的显示名）做 URL 解码后，与 VMess 的 `ps` 共用一个命名空间；重名时依次尝试 `原名-2`、`原名-3`，并跳过已被占用的名字（例如已有 `HK`、`HK-2`，下一个 `HK` 命名为 `HK-3`）。非 VMess 链接把结果重新编码放回 `#` 之后，原始 fragment 为空时不补写 fragment；VMess 链接把结果写入 JSON 的 `ps`。
 
 ### 导入入口
