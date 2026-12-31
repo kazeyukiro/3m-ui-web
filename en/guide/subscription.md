@@ -35,7 +35,7 @@ Appending `?html=1` to a user subscription URL opens the **subscription informat
 
 `?target=html` and `?target=page` do the same, and `?format=info` returns JSON metadata instead of HTML. The information page is only available for user subscription tokens; a single-listener AccessToken never renders it.
 
-Browsers opening a bare subscription link: the panel also serves the HTML page when the `Accept` header starts with `text/html` and contains no `application/`. Typical browsers include values such as `application/xhtml+xml`, so opening the bare link usually returns YAML or Base64 according to the User-Agent. Pass `?html=1` explicitly for the page.
+Browsers opening a bare subscription link: the panel also serves the HTML page when the `Accept` header starts with `text/html` and contains no `application/`. Typical browsers include values such as `application/xhtml+xml`, so opening the bare link usually returns YAML or Base64 according to the User-Agent. Pass `?html=1` explicitly for the page. This rule does not apply when the result is the Shadowrocket format (explicit `?target=shadowrocket`, a Shadowrocket short path, or a User-Agent detected as Shadowrocket), which still returns the Base64 subscription.
 
 The built-in page is a single-file HTML document that stays readable without JavaScript and adds language switching, copy toasts and notice toggles with JavaScript:
 
@@ -43,14 +43,14 @@ The built-in page is a single-file HTML document that stays readable without Jav
 |---------|----------|
 | Header | Page title (default `3m-ui 订阅`) and Chinese/English switch buttons |
 | Notice block | Managed notices; pinned items carry the `open` class and a pin badge |
-| QR card | Encodes the **bare subscription URL without `?target=`** (including `web_path`), so the scanning client fetches a format for its own User-Agent. Caption text mentions Mihomo / Clash / sing-box / Shadowrocket |
-| One-tap import | Two `<a href>` buttons: **One-tap import Clash / Mihomo** (Chinese: 一键导入 Clash / Mihomo) and **One-tap import Shadowrocket** (Chinese: 一键导入 Shadowrocket（小火箭）). No sing-box deep-link button is rendered |
-| Copy buttons | **Copy Shadowrocket subscription link** (`?target=shadowrocket`), **Copy V2Ray / Base64 link** (`?target=v2ray`) and **Copy link** (bare subscription URL) |
+| QR card | Encodes the **bare subscription URL without `?target=`** (including `web_path`), so the scanning client fetches a format for its own User-Agent. Caption text mentions Mihomo / Clash / sing-box, plus Shadowrocket when the user has links Shadowrocket can use |
+| One-tap import | Two `<a href>` buttons: **One-tap import Clash / Mihomo** (Chinese: 一键导入 Clash / Mihomo) and **One-tap import Shadowrocket** (Chinese: 一键导入 Shadowrocket（小火箭）). No sing-box deep-link button is rendered. The Shadowrocket button is rendered only when the user has links Shadowrocket can use |
+| Copy buttons | **Copy Shadowrocket subscription link** (`?target=shadowrocket`, likewise rendered only when the user has links Shadowrocket can use), **Copy V2Ray / Base64 link** (`?target=v2ray`) and **Copy link** (bare subscription URL) |
 | Account summary | Traffic usage and remaining, expiry, upload and download totals, IP limit, days remaining, etc. |
 | Node list | One row per share-link URI with a protocol badge, fragment name and metadata, a per-node copy button and the raw URI text, plus a "copy all" button |
 | Traffic trend | Collapsible history card with `1h`, `24h` (default active), `7d` and `30d` range buttons backed by `HistoryURL`; see [Traffic history and live rates](./traffic-history) |
 
-The node list is populated from the decoded `GenerateUserBase64Subscription` links. Consequently, **protocols without share URIs (such as Naive, HTTP and SOCKS) do not appear in the node list**, even though they are included in the `?target=mihomo` YAML.
+The node list is populated from the share links returned by `GenerateUserShareLinks`. Consequently, **protocols without share URIs (such as Naive) do not appear in the node list**, even though they are included in the `?target=mihomo` YAML.
 
 The Content-Security-Policy header carries per-response sha256 hashes for the inline scripts without `unsafe-inline`, so inline scripts in both the built-in template and custom themes run.
 

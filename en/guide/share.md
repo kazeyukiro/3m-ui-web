@@ -14,7 +14,7 @@ The subscription tab renders the following links with `CopyField` inputs (labels
 | Label (English) | Link form | QR code shown inline |
 |-----------------|-----------|----------------------|
 | `Mihomo / Clash YAML` | Bare subscription URL (no `target`) | Yes (`qr` prop) |
-| `Shadowrocket subscription` (Chinese: Shadowrocket（小火箭）订阅) | `?target=shadowrocket` | Yes (`qr` prop) |
+| `Shadowrocket subscription` (Chinese: Shadowrocket（小火箭）订阅) | `?target=shadowrocket` | Yes (`qr` prop); an **Import into Shadowrocket** button (Chinese: 一键导入 Shadowrocket) below the QR code links to `shadowrocket://add/<URL-encoded subscription URL>` |
 | `V2Ray / Base64` | `?target=v2ray` | No |
 | `Sing-box JSON` | `?target=singbox` | No |
 | `Loon` | `?target=loon` | No |

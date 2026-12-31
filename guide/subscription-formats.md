@@ -41,7 +41,7 @@ title: 订阅格式与 target
 
 自定义 `sub_path` 只注册 `<sub_path>/{token}`（以及对应流量历史路径），不注册上述固定格式短路径。Loon、Surge、Quantumult X 等其余格式没有独立的固定短路径，使用普通订阅地址加 `?target=`。
 
-需要注意：订阅信息页中的二维码与快捷链接、`?format=info` 返回的 `links` 字段，其基础地址统一取 `<scheme>://<host><web_path>/api/v1/client/sub/{token}`（`web_path` 由面板从请求头 `X-Web-Path` 还原），即使配置了自定义 `sub_path` 也不会改用 `<sub_path>`。
+需要注意：订阅信息页中的二维码与快捷链接、`?format=info` 返回的 `links` 字段，其基础地址取 `<scheme>://<host><web_path><订阅路径>/{token}`（`web_path` 由面板从请求头 `X-Web-Path` 还原）。配置了自定义 `sub_path` 时，订阅路径就是该 `sub_path`，否则为 `/api/v1/client/sub`；`links` 中的 `json` 与 `clash_path` 是固定格式短路径，仍使用 `/api/v1/client/json/{token}` 与 `/api/v1/client/clash/{token}`。
 
 ## 单监听器 AccessToken 的差异
 
@@ -101,29 +101,37 @@ Shadowrocket 的「Subscribe（订阅）」可直接读取 Base64 编码的分�
 
 ### 链接来源与协议取舍
 
-Shadowrocket 列表先复用 `GenerateUserBase64Subscription` 的链接收集流程（本机节点经 `ClientURIsWithCredentials` 或 `protocol.ExportShareURIs` 生成，再追加绑定远程镜像保存的 `ShareURI` 与 `ShareURIsJSON`），然后按白名单筛选：
+Shadowrocket 列表先通过 `GenerateUserShareLinks` 收集链接。它与 `GenerateUserBase64Subscription` 共用同一套收集逻辑（本机节点经 `ClientURIsWithCredentials` 或 `protocol.ExportShareURIs` 生成，再追加绑定远程镜像保存的 `ShareURI` 与 `ShareURIsJSON`），区别是直接返回逐条链接，并且会把一个条目中的多行拆成单独的链接。收集到的链接随后按白名单筛选：
 
 - 允许的 URI scheme：`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria2`、`hy2`、`tuic`、`anytls`、`snell`、`mieru`、`sudoku`、`trusttunnel`。
 - `tuic://` 链接进一步检查 userinfo：必须是 `uuid:password` 两段形式（TUIC v5）；只有单个 token 的 TUIC v4 链接会被剔除。
 - 白名单之外的 scheme（包括 `shadowquic`，以及外部镜像链接中混入的 `naive+https` / `naive+quic` / 裸 `https` 等）一律剔除。
-- 本地面板协议的分享 URI 构建器 `ClientURIs` 只覆盖 Shadowsocks、Snell、VLESS、VMess、Trojan、Hysteria2、TUIC（v4/v5）、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel。Naive 以及 HTTP、SOCKS 入站不在其中，因此本地这类节点在生成链接列表时就不存在。
+- 本地面板协议的分享 URI 构建器 `ClientURIs` 只覆盖 Shadowsocks、Snell、VLESS、VMess、Trojan、Hysteria2、TUIC（v4/v5）、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel。Naive 以及 HTTP、SOCKS 入站不在其中。Naive 不会生成分享链接；HTTP、SOCKS 入站会由备用的 `protocol.ExportShareURIs` 生成 `http://`、`socks5://` 链接，这两个 scheme 随后被 Shadowrocket 白名单剔除。
 
 筛选后若一个链接都不剩，接口返回 **422** 并在错误信息中说明原因（包含协议本身没有分享 URI 时的替代 target 提示）。若部分节点被跳过但仍有可用链接，则正常返回 200，被跳过的节点不会出现在列表中。
 
+请求 `Accept` 头的影响：当结果落到 Shadowrocket 格式时（显式 `?target=shadowrocket`、Shadowrocket 短路径，或 UA 识别为 Shadowrocket），即使 `Accept` 以 `text/html` 开头且不含 `application/`，也返回 Base64 订阅而不是信息页；需要信息页时显式加 `?html=1`。
+
 ### 参数整理与命名
 
-通过筛选的每条链接会做一次参数整理，不重写 userinfo 和 `host:port` 部分：
+通过筛选的每条链接会做一次参数整理。除下面列出的 Shadowsocks 与 Snell 转换外，userinfo 和 `host:port` 部分保持原样：
 
 - 未显式带 `allowInsecure` 时，如果链接带有真值（`1` / `true` / `yes`）的 `insecure`、`allow_insecure` 或 `skip-cert-verify`，补上 `allowInsecure=1`。
 - 未带 `sni` 而带有 `peer` 时，补上 `sni=<peer 值>`（`peer` 参数本身保留）。
 - Hysteria2（`hysteria2` 或 `hy2` scheme）链接的 `up`、`down` 如果带有 `Mbps` 后缀（例如 `100 Mbps`），规范化为纯数值，并同时写入 `upmbps`、`downmbps`。
-- 节点显示名（fragment）做 URL 解码去重，重名节点从第二个起依次命名为 `原名-2`、`原名-3`，随后重新编码放回 `#` 之后。原始链接 fragment 为空时不补写 fragment。
+- Shadowsocks（`ss`）SIP002 链接：userinfo 中含有 `+` 或 `/` 时，先解码再改用 URL 安全的 Base64（`-`、`_`）重新编码；带 `plugin` 参数且 `host:port` 后没有 `/` 时，补上 `/`。
+- Snell（`snell`）链接带 `psk` 参数时改写为 Shadowrocket 形式：把 `psk` 从查询参数中移除；`obfs` 不为空且不为 `none` 时转成 `plugin=obfs-local;obfs=<模式>`（有 `obfs-host` 时追加 `;obfs-host=<值>`）并移除 `obfs`、`obfs-host`。`version=5` 或带 plugin 时，输出 `snell://<Base64(chacha20-ietf-poly1305:<psk>)>@<host:port>`；其余情况输出 `snell://<Base64(chacha20-ietf-poly1305:<psk>@<host:port>)>`，后面接剩余查询参数。
+- TUIC（`tuic`）链接带 `congestion_control` 且没有 `congestion_controller` 时，补上 `congestion_controller=<congestion_control 的值>`。
+- VMess（`vmess`）的标准 Base64 JSON 链接：显示名取 fragment，fragment 为空时取 JSON 中的 `ps`；JSON 中没有 `skip-cert-verify` 且 `allowInsecure` 为真值时，写入 `skip-cert-verify: true`。无法解析为 JSON 的 VMess 链接保持原样。
+- 节点显示名去重：fragment（VMess 为上面确定的显示名）做 URL 解码后，与 VMess 的 `ps` 共用一个命名空间；重名时依次尝试 `原名-2`、`原名-3`，并跳过已被占用的名字（例如已有 `HK`、`HK-2`，下一个 `HK` 命名为 `HK-3`）。非 VMess 链接把结果重新编码放回 `#` 之后，原始 fragment 为空时不补写 fragment；VMess 链接把结果写入 JSON 的 `ps`。
 
 ### 导入入口
 
 - 在 Shadowrocket 首页点击 `+`，类型选择 `Subscribe`，粘贴 `?target=shadowrocket` 链接（或带 Shadowrocket UA 访问的普通订阅地址）。
-- 管理端「分享 / 订阅」页提供 Shadowrocket 专用链接及其二维码（二维码编码内容为带 `?target=shadowrocket` 的地址）。
-- 订阅信息页提供「一键导入 Shadowrocket（小火箭）」按钮，链接形式为 `shadowrocket://add/<经 URL 编码的订阅地址>`，其中的订阅地址带 `?target=shadowrocket`。
+- 管理端「分享 / 订阅」页提供 Shadowrocket 专用链接及其二维码（二维码编码内容为带 `?target=shadowrocket` 的地址），二维码下方有「一键导入 Shadowrocket」按钮。
+- 「一键创建节点」的结果弹窗中，客户端选择 Shadowrocket 时，订阅链接带 `?target=shadowrocket`，二维码下方同样有「一键导入 Shadowrocket」按钮。
+- 上述按钮是指向 `shadowrocket://add/<经 URL 编码的订阅地址>` 的链接，其中的订阅地址带 `?target=shadowrocket`。
+- 订阅信息页提供「一键导入 Shadowrocket（小火箭）」按钮和「复制 Shadowrocket 订阅链接」按钮。当该用户的分享链接中没有任何一条能通过上面的 Shadowrocket 筛选时，内置信息页不渲染这两个按钮，二维码说明文字中也不列出 Shadowrocket。
 
 ## Naive 节点的跨客户端处理
 
@@ -176,12 +184,12 @@ sing-box://import-remote?url=https%3A%2F%2Fexample.com%2Fapi%2Fv1%2Fclient%2Fsub
 
 三者都由后端本地生成，不调用外部 subconverter，共用同一条装配流程：
 
-1. 通过 `clientShareLinks` 获取用户的分享 URI 列表（与 `v2ray` Base64 的链接来源一致，含远程镜像 URI）。
+1. 通过 `GenerateUserShareLinks` 获取用户的分享 URI 列表（与 `v2ray` Base64 的链接来源一致，含远程镜像 URI）。
 2. 逐条用 `parseShareURI` 解析。`parseShareURI` 能识别的 scheme 为 `ss`/`shadowsocks`、`vmess`、`vless`、`trojan`、`hysteria2`/`hy2`、`tuic`、`anytls`、`snell`、`mieru`、`shadowquic`、`sudoku`、`trusttunnel`；其他 scheme 或解析失败的行输出为注释 `# unparsable share link skipped: …`。
 3. 节点名按顺序去重（重名依次追加 `-2`、`-3`）。协议不被支持或参数超出闭集时，输出注释 `# 节点名: 原因`，不生成节点行；只有成功渲染的节点才会进入 Surge 策略组引用。
 4. 输出 Content-Type 均为 `text/plain; charset=utf-8`，文件名后缀为 `.conf`，并写入 `Subscription-Userinfo` 等用户订阅响应头。
 
-由于入口是分享 URI 列表，本地没有分享 URI 的协议（Naive、HTTP、SOCKS）不会进入这条流程（见上一节）。远程镜像链接在 Base64 列表与这三份原生配置中保留上游链接自身的名称标签；`R<远端ID>-` 前缀只出现在 YAML 与 JSON 的对象命名中。
+由于入口是分享 URI 列表，本地没有分享 URI 的协议（如 Naive）不会进入这条流程。本地 HTTP、SOCKS 入站会生成 `http://`、`socks5://` 链接，但 `parseShareURI` 不识别这两个 scheme，输出为跳过注释（见上一节）。远程镜像链接在 Base64 列表与这三份原生配置中保留上游链接自身的名称标签；`R<远端ID>-` 前缀只出现在 YAML 与 JSON 的对象命名中。
 
 ### 协议支持对照
 
