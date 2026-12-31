@@ -52,7 +52,7 @@ The Stream tab lists the transports the current protocol supports, and only one 
 
 ## One-click node
 
-One-click node covers the first-time case. After a node type (VLESS + REALITY, Hysteria 2, AnyTLS or ShadowQUIC) is chosen, the panel creates the inbound and a dedicated proxy user bound to it, and generates the subscription link. The port, password, REALITY keys and TLS certificate are generated automatically, and the result dialog lists the subscriptions per client together with a QR code. ShadowQUIC can be imported only by Mihomo and Clash Meta, so the client list contains only the entries that work.
+One-click node covers the first-time case. After a node type (VLESS + REALITY, Hysteria 2, AnyTLS or ShadowQUIC) is chosen, the panel creates the inbound and a dedicated proxy user bound to it, and generates the subscription link. The port, password, REALITY keys and TLS certificate are generated automatically, and the result dialog lists the subscriptions per client together with a QR code. When Shadowrocket is chosen as the client, the subscription link carries `?target=shadowrocket` and an **Import into Shadowrocket** button appears below the QR code, linking to `shadowrocket://add/<URL-encoded subscription URL>`. ShadowQUIC can be imported only by Mihomo and Clash Meta, so the client list contains only the entries that work.
 
 The API is `POST /api/v1/nodes/one-click`. When the generated link contains a private or loopback address, the dialog asks for a public address to be set under Settings → Network first.
 

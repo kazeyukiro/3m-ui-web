@@ -35,7 +35,7 @@ description: 3m-ui · 订阅
 
 `?target=html` 或 `?target=page` 效果相同。`?format=info` 返回 JSON 元信息而不是 HTML。信息页只对用户订阅 Token 开放，单监听器 AccessToken 不会渲染信息页。
 
-关于浏览器直接访问：面板在请求头 `Accept` 以 `text/html` 开头且不含 `application/` 时也返回信息页。常规浏览器的 `Accept` 通常同时包含 `application/xhtml+xml` 等值，因此直接打开订阅链接一般会按 UA 返回 YAML 或 Base64，而不是信息页；需要网页时显式带上 `?html=1`。
+关于浏览器直接访问：面板在请求头 `Accept` 以 `text/html` 开头且不含 `application/` 时也返回信息页。常规浏览器的 `Accept` 通常同时包含 `application/xhtml+xml` 等值，因此直接打开订阅链接一般会按 UA 返回 YAML 或 Base64，而不是信息页；需要网页时显式带上 `?html=1`。结果落到 Shadowrocket 格式时（显式 `?target=shadowrocket`、Shadowrocket 短路径，或 UA 识别为 Shadowrocket）不适用这条规则，仍返回 Base64 订阅。
 
 内置信息页为单文件 HTML，禁用 JavaScript 时主要内容仍可读，启用 JavaScript 后提供语言切换、复制提示、公告展开等交互：
 
@@ -43,9 +43,9 @@ description: 3m-ui · 订阅
 |------|------|
 | 头部 | 页面标题（默认 `3m-ui 订阅`）、中文 / English 切换按钮 |
 | 公告区块 | 公告区块列表；置顶公告带 `open` 展开样式和「置顶」标记 |
-| 二维码卡 | 二维码编码的是**不带 `?target=` 的基础订阅 URL**（含 `web_path`），由扫码客户端按自身 UA 获取格式；说明文字标注支持 Mihomo / Clash / sing-box / Shadowrocket |
-| 一键导入 | 两个 `<a href>` 按钮：**One-tap import Clash / Mihomo**（中文「一键导入 Clash / Mihomo」）与 **One-tap import Shadowrocket**（中文「一键导入 Shadowrocket（小火箭）」），不使用 sing-box deep-link 按钮 |
-| 复制按钮 | **复制 Shadowrocket 订阅链接**（`?target=shadowrocket`）、**复制 V2Ray / Base64 链接**（`?target=v2ray`）、**复制链接**（基础订阅 URL） |
+| 二维码卡 | 二维码编码的是**不带 `?target=` 的基础订阅 URL**（含 `web_path`），由扫码客户端按自身 UA 获取格式；说明文字标注支持 Mihomo / Clash / sing-box，该用户存在 Shadowrocket 可用链接时再追加 Shadowrocket |
+| 一键导入 | 两个 `<a href>` 按钮：**One-tap import Clash / Mihomo**（中文「一键导入 Clash / Mihomo」）与 **One-tap import Shadowrocket**（中文「一键导入 Shadowrocket（小火箭）」），不使用 sing-box deep-link 按钮。Shadowrocket 按钮仅在该用户存在 Shadowrocket 可用链接时渲染 |
+| 复制按钮 | **复制 Shadowrocket 订阅链接**（`?target=shadowrocket`，同样仅在该用户存在 Shadowrocket 可用链接时渲染）、**复制 V2Ray / Base64 链接**（`?target=v2ray`）、**复制链接**（基础订阅 URL） |
 | 账号摘要 | 流量使用与剩余、到期时间、上传 / 下载、IP 限制、剩余天数等 |
 | 节点列表 | 每条来自分享链接列表的节点显示协议徽章、链接名称与元信息、单条复制按钮和原始 URI 文本，并提供「全部复制」按钮 |
 | 流量趋势 | 可折叠的历史流量卡片，时间范围按钮为 `1h`、`24h`（默认选中）、`7d`、`30d`，数据接口为 `HistoryURL`，见 [流量历史与实时速率](./traffic-history) |

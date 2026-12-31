@@ -52,7 +52,7 @@ description: 3m-ui · 入站管理（Listeners）
 
 ## 一键创建节点
 
-一键创建面向首次配置。选择节点类型（VLESS + REALITY、Hysteria 2、AnyTLS 或 ShadowQUIC）后，面板会创建入站和绑定到该入站的专属代理用户，并生成订阅链接。端口、密码、REALITY 密钥与 TLS 证书均由面板生成，结果页按客户端列出订阅和二维码。
+一键创建面向首次配置。选择节点类型（VLESS + REALITY、Hysteria 2、AnyTLS 或 ShadowQUIC）后，面板会创建入站和绑定到该入站的专属代理用户，并生成订阅链接。端口、密码、REALITY 密钥与 TLS 证书均由面板生成，结果页按客户端列出订阅和二维码。客户端选择 Shadowrocket 时，订阅链接带 `?target=shadowrocket`，二维码下方显示「一键导入 Shadowrocket」按钮，链接为 `shadowrocket://add/<经 URL 编码的该订阅地址>`。
 
 ShadowQUIC 目前仅 Mihomo / Clash Meta 可以导入，结果页的客户端列表会过滤掉其余客户端。
 

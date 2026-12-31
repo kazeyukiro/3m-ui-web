@@ -14,7 +14,7 @@ description: 3m-ui · 分享 / 订阅
 | 输入框内容 | 链接形式 | 是否直接显示二维码 |
 |------------|----------|--------------------|
 | `Mihomo / Clash YAML` | 基础订阅 URL（不带 `target`） | 是（`qr`） |
-| Shadowrocket 订阅（中文「Shadowrocket（小火箭）订阅」，英文 `Shadowrocket subscription`） | `?target=shadowrocket` | 是（`qr`） |
+| Shadowrocket 订阅（中文「Shadowrocket（小火箭）订阅」，英文 `Shadowrocket subscription`） | `?target=shadowrocket` | 是（`qr`），二维码下方有「一键导入 Shadowrocket」（英文 `Import into Shadowrocket`）按钮，链接为 `shadowrocket://add/<经 URL 编码的该订阅地址>` |
 | `V2Ray / Base64` | `?target=v2ray` | 否 |
 | `Sing-box JSON` | `?target=singbox` | 否 |
 | `Loon` | `?target=loon` | 否 |

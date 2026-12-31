@@ -41,7 +41,7 @@ The panel registers the short paths some clients request by hardcoded convention
 
 A custom `sub_path` registers only `<sub_path>/{token}` (and its traffic history route), not these fixed-format short paths. Formats without a short path, such as Loon, Surge and Quantumult X, are requested with a normal subscription URL plus `?target=`.
 
-Note that the QR code and quick links on the subscription information page, as well as the `links` object returned by `?format=info`, always build their base URL as `<scheme>://<host><web_path>/api/v1/client/sub/{token}` (`web_path` is recovered from the `X-Web-Path` request header). They do not switch to a configured `sub_path`.
+The QR code and quick links on the subscription information page, as well as the `links` object returned by `?format=info`, build their base URL as `<scheme>://<host><web_path><subscription path>/{token}` (`web_path` is recovered from the `X-Web-Path` request header). The subscription path is the configured `sub_path`, or `/api/v1/client/sub` when none is set. The `json` and `clash_path` entries in `links` are fixed-format short paths and still use `/api/v1/client/json/{token}` and `/api/v1/client/clash/{token}`.
 
 ## Differences for single-listener AccessTokens
 
@@ -101,7 +101,7 @@ Shadowrocket's native **Subscribe** server type consumes a Base64-encoded list o
 
 ### Link sources and protocol filtering
 
-The Shadowrocket list starts from the same link collection used by `GenerateUserBase64Subscription` (local listeners via `ClientURIsWithCredentials` or `protocol.ExportShareURIs`, plus `ShareURI` and `ShareURIsJSON` stored on bound remote mirrors), then filters it:
+The Shadowrocket list is collected by `GenerateUserShareLinks`. It shares the collection logic of `GenerateUserBase64Subscription` (local listeners via `ClientURIsWithCredentials` or `protocol.ExportShareURIs`, plus `ShareURI` and `ShareURIsJSON` stored on bound remote mirrors), but returns the links one by one and splits multi-line entries into separate links. The collected links are then filtered:
 
 - Allowed URI schemes: `ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria2`, `hy2`, `tuic`, `anytls`, `snell`, `mieru`, `sudoku`, `trusttunnel`.
 - `tuic://` userinfo must be in `uuid:password` form (TUIC v5). TUIC v4 token-only links with no password are dropped.
@@ -110,20 +110,28 @@ The Shadowrocket list starts from the same link collection used by `GenerateUser
 
 If no links remain after filtering, the endpoint returns **422** with an explanatory error (including alternative targets when protocols have no share URI). If only some links are skipped, the endpoint returns 200 with the remaining links.
 
+Effect of the `Accept` header: when the result is the Shadowrocket format (explicit `?target=shadowrocket`, a Shadowrocket short path, or a User-Agent detected as Shadowrocket), the Base64 subscription is returned even if `Accept` starts with `text/html` and contains no `application/`. Pass `?html=1` explicitly for the information page.
+
 ### Parameter normalization and naming
 
-Each accepted link has its query string adjusted without rewriting its userinfo or `host:port`:
+Each accepted link is normalized. Apart from the Shadowsocks and Snell conversions listed below, its userinfo and `host:port` are left unchanged:
 
 - When `allowInsecure` is absent, a truthy (`1` / `true` / `yes`) `insecure`, `allow_insecure` or `skip-cert-verify` parameter causes `allowInsecure=1` to be added.
 - When `sni` is absent and `peer` is present, `sni=<peer value>` is added (`peer` itself is kept).
 - On Hysteria2 links (`hysteria2` or `hy2`), `up` and `down` values carrying an `Mbps` suffix (such as `100 Mbps`) are converted to plain numbers and also emitted as `upmbps` and `downmbps`.
-- Display names (fragments) are URL-decoded and deduplicated. Duplicate names become `name-2`, `name-3` from the second occurrence onward, and are re-encoded into the fragment. Links without a fragment do not gain one.
+- Shadowsocks (`ss`) SIP002 links: if the userinfo contains `+` or `/`, it is decoded and re-encoded as URL-safe Base64 (`-`, `_`). If the link has a `plugin` parameter and no `/` after `host:port`, a `/` is appended.
+- Snell (`snell`) links carrying a `psk` parameter are rewritten into Shadowrocket form: `psk` is removed from the query; if `obfs` is set and not `none`, it becomes `plugin=obfs-local;obfs=<mode>` (plus `;obfs-host=<value>` when `obfs-host` is present), and `obfs` and `obfs-host` are removed. With `version=5` or a plugin, the output is `snell://<Base64(chacha20-ietf-poly1305:<psk>)>@<host:port>`; otherwise it is `snell://<Base64(chacha20-ietf-poly1305:<psk>@<host:port>)>`, followed by the remaining query parameters.
+- TUIC (`tuic`) links that have `congestion_control` but no `congestion_controller` get `congestion_controller=<congestion_control value>`.
+- Standard Base64 JSON VMess (`vmess`) links: the display name is the fragment, or the JSON `ps` when there is no fragment. If the JSON has no `skip-cert-verify` and `allowInsecure` is truthy, `skip-cert-verify: true` is written. VMess links that cannot be parsed as JSON are left unchanged.
+- Display-name deduplication: the fragment (for VMess, the display name determined above) is URL-decoded and shares one namespace with VMess `ps` values. Duplicates try `name-2`, `name-3` and skip names already taken (for example, with `HK` and `HK-2` present, the next `HK` becomes `HK-3`). For non-VMess links the result is re-encoded into the fragment, and links without a fragment do not gain one; for VMess links it is written to the JSON `ps`.
 
 ### Import entry points
 
 - In Shadowrocket, tap `+` on Home, choose `Subscribe` as Type, and paste the `?target=shadowrocket` link (or a normal subscription URL fetched with Shadowrocket's User-Agent).
-- The panel's Share page lists the dedicated Shadowrocket link and its QR code (encoding the `?target=shadowrocket` URL).
-- The subscription information page has a **一键导入 Shadowrocket（小火箭）** button pointing to `shadowrocket://add/<URL-encoded subscription URL>` with `?target=shadowrocket` inside.
+- The panel's Share page lists the dedicated Shadowrocket link and its QR code (encoding the `?target=shadowrocket` URL), with an **Import into Shadowrocket** button (Chinese: 一键导入 Shadowrocket) below the QR code.
+- In the **One-click node** result dialog, choosing Shadowrocket as the client gives a subscription link with `?target=shadowrocket`, and the same import button appears below the QR code.
+- These buttons link to `shadowrocket://add/<URL-encoded subscription URL>` with `?target=shadowrocket` inside.
+- The subscription information page has a **一键导入 Shadowrocket（小火箭）** button and a **Copy Shadowrocket subscription link** button. When none of the user's share links passes the Shadowrocket filtering above, the built-in information page renders neither button, and the QR caption does not list Shadowrocket.
 
 ## How Naive nodes behave across clients
 
