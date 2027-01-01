@@ -93,9 +93,10 @@ title: 订阅格式与 target
 
 节点来源与其他格式一致：本机绑定入站、远程集群镜像（`R<id>-` 前缀）、外部订阅链接。筛选与字段规范化对齐 Sub-Store `producers/shadowrocket.js`（`4e08f54f`）：
 
-- 跳过无支持依据的协议：`shadowquic`、`tsubasa`、`tailscale`、`openvpn`、`gost-relay`、`zerotier`、`masque-surge`、`easytier`，以及辅助入站 `tunnel`、`hysteria2-realm`。
+- 跳过无支持依据的协议：`tsubasa`、`tailscale`、`openvpn`、`gost-relay`、`zerotier`、`masque-surge`、`easytier`，以及辅助入站 `tunnel`、`hysteria2-realm`。
 - `ss` 的 `v2ray-plugin` 仅允许 `websocket`、`quic`、`http2`、`mkcp`、`grpc`。
 - `snell` 仅 v1–v6；同时启用 `shadow-tls` 与 `obfs` 的配置跳过。
+- `shadowquic` 与 Sub-Store 不同：Sub-Store `4e08f54f` 仍会过滤它，但 2027-01-01 的真机测试中，小火箭导入的订阅里列出了 ShadowQUIC 节点（显示为 `SHADOWQUIC / CUBIC / NATIVE`），延迟测试为 102ms。因此 ShadowQUIC 按 Mihomo 字段原样输出，不做转换。该截图未显示小火箭的版本号。
 - 跳过 `obfs: webrtc` 的 Hysteria2，Sub-Store 与 Shadowrocket 官方渠道均无支持记录；仅剩此类节点时返回 422，并提示改用 `?target=mihomo`。
 
 字段规范化照同一份规则执行，覆盖 VMess 的 `aead`/`servername`/`cipher`，VLESS 与直连 TLS 的 Shadowsocks，TUIC/Hysteria2 的 `alpn` 与 `fast-open`，Snell 的 `shadow-tls`，WireGuard 的 keepalive 与 CIDR，AnyTLS 的 `disable-reuse`，`ws`/`http` 传输参数，以及 `tls`、`fingerprint`、`dialer-proxy` 等通用清理；同名节点追加 `-2`、`-3`。Naive 入站在 `network` 含 `udp` 且有证书时写 `protocol: quic` 与 `quic: true`，远程与外部节点仅在已有 `protocol: quic` 时补 `quic: true`。

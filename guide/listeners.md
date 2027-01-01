@@ -56,7 +56,7 @@ Hysteria2 的 `obfs: webrtc` 是 mihomo Alpha 的混淆方式，启用任一 `ob
 
 一键创建面向首次配置。选择节点类型（VLESS + REALITY、Hysteria 2、AnyTLS 或 ShadowQUIC）后，面板会创建入站和绑定到该入站的专属代理用户，并生成订阅链接。端口、密码、REALITY 密钥与 TLS 证书均由面板生成，结果页按客户端列出订阅和二维码。客户端选择 Shadowrocket 时，订阅链接带 `?target=shadowrocket`，二维码下方显示「一键导入 Shadowrocket」按钮，链接为 `shadowrocket://add/<经 URL 编码的该订阅地址>`。
 
-ShadowQUIC 目前仅 Mihomo / Clash Meta 可以导入，结果页的客户端列表会过滤掉其余客户端。
+ShadowQUIC 可由 Mihomo / Clash Meta 和 Shadowrocket 导入，结果页的客户端列表会过滤掉其余客户端。
 
 对应接口为 `POST /api/v1/nodes/one-click`。若生成的链接指向内网或本机地址，结果页会提示先在「设置 → 网络」中填写公网地址。
 

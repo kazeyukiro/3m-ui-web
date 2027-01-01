@@ -93,9 +93,10 @@ Custom request headers change detection. For a fixed format, use a URL with `?ta
 
 Node sources match the other formats: bound local listeners, remote cluster mirrors (`R<id>-` prefix) and external subscription links. Filtering and field normalization follow Sub-Store `producers/shadowrocket.js` (`4e08f54f`):
 
-- Protocols without verified support are skipped: `shadowquic`, `tsubasa`, `tailscale`, `openvpn`, `gost-relay`, `zerotier`, `masque-surge`, `easytier`, plus the auxiliary `tunnel` and `hysteria2-realm` listeners.
+- Protocols without verified support are skipped: `tsubasa`, `tailscale`, `openvpn`, `gost-relay`, `zerotier`, `masque-surge`, `easytier`, plus the auxiliary `tunnel` and `hysteria2-realm` listeners.
 - `ss` with `v2ray-plugin` allows only `websocket`, `quic`, `http2`, `mkcp` and `grpc`.
 - `snell` allows v1–v6; configurations enabling both `shadow-tls` and `obfs` are skipped.
+- `shadowquic` differs from Sub-Store: Sub-Store `4e08f54f` still filters it, but in a real-device test on 2027-01-01 Shadowrocket listed the ShadowQUIC node (shown as `SHADOWQUIC / CUBIC / NATIVE`) and passed its latency test at 102ms. ShadowQUIC is therefore emitted unchanged in Mihomo field form. The screenshot does not show the Shadowrocket version.
 - Hysteria2 with `obfs: webrtc` is skipped, since neither Sub-Store nor Shadowrocket's official channels record support. If only such nodes remain, the endpoint returns 422 and points to `?target=mihomo`.
 
 Fields are normalized by the same rule set, covering VMess `aead`/`servername`/`cipher`, VLESS and direct-TLS Shadowsocks, TUIC/Hysteria2 `alpn` and `fast-open`, Snell `shadow-tls`, WireGuard keepalive keys and CIDRs, AnyTLS `disable-reuse`, `ws`/`http` transport parameters, and general cleanup of `tls`, `fingerprint`, `dialer-proxy` and similar keys; duplicate names get `-2`, `-3`. A Naive inbound with `udp` in `network` and a certificate writes `protocol: quic` and `quic: true`; remote and external nodes get `quic: true` only when `protocol: quic` is already present.
