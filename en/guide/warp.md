@@ -7,15 +7,15 @@ description: 3m-ui · Cloudflare WARP account and server egress
 
 ## Cloudflare WARP
 
-3m-ui can register a Cloudflare WARP account and keep it across restarts, inject a Mihomo outbound named `WARP`, and route selected domains through it on the server.
+3m-ui registers a Cloudflare WARP account, keeps it across restarts, injects a Mihomo outbound named `WARP`, and routes selected domains through it on the server.
 
 ## Settings
 
-**Settings → Proxy & Geo → Cloudflare WARP**
+Settings → Proxy & Geo → Cloudflare WARP
 
-1. WireGuard or MASQUE is selected first; WireGuard is recommended for server egress.
-2. **Register WARP** creates a device at Cloudflare, stores the account and builds the `WARP` outbound.
-3. A YAML preview is optional. **Delete WARP account** removes the row permanently, which avoids the SQLite `UNIQUE(panel_settings.key)` errors that a soft delete would leave behind.
+1. Choose WireGuard (recommended for server egress) or MASQUE.
+2. Register WARP creates the Cloudflare device, stores the account and builds the `WARP` outbound.
+3. YAML preview is optional. Delete WARP account removes the row permanently, avoiding the SQLite `UNIQUE(panel_settings.key)` errors a soft delete leaves behind.
 
 API:
 
@@ -26,16 +26,16 @@ API:
 
 ## Server egress
 
-**Routing → Server egress**
+Routing → Server egress
 
-1. The WARP domain list takes one domain per line, or a `GEOSITE:name` entry.
-2. Additional rules can be added; the default is `MATCH,DIRECT`.
-3. **Save → Generate & apply** is required before the domains appear in the served `config.yaml`.
+1. WARP domains: one per line, or a `GEOSITE:name` entry.
+2. Other rules can be added; default `MATCH,DIRECT`.
+3. Save → Generate & apply is required before domains reach the served `config.yaml`.
 
-The generator injects a WireGuard outbound named `WARP`, with the Cloudflare peer public key and `allowed-ips`, and prepends `DOMAIN-SUFFIX,…,WARP` rules.
+The generator injects a WireGuard outbound `WARP` with the Cloudflare peer public key and `allowed-ips`, and prepends `DOMAIN-SUFFIX,…,WARP` rules.
 
-When WARP domains are configured without a saved account, applying the configuration fails with an explicit error.
+With WARP domains configured but no saved account, applying the configuration fails with an explicit error.
 
 ## Limits
 
-WARP does not guarantee access to streaming or AI services, and the domain list remains under the operator's control.
+WARP does not guarantee access to streaming or AI services; the domain list stays under the operator's control.

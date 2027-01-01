@@ -5,7 +5,7 @@ description: 3m-ui · Outbound proxies for the panel's Mihomo process
 
 # Outbounds
 
-**Listeners** determine how users reach Mihomo, while **Outbounds** define the `proxies:` section of the serving Mihomo process, and therefore how traffic leaves the host.
+Listeners decide how users reach Mihomo; Outbounds define the serving Mihomo process's `proxies:` section, and thus how traffic leaves.
 
 The three scopes are independent and never overwrite each other:
 
@@ -15,87 +15,87 @@ The three scopes are independent and never overwrite each other:
 | **Server outbounds** | **Outbounds + Routing → Server egress** | **How the panel's Mihomo process reaches the internet** |
 | Client subscription | Routing → Client subscription | Only the user's subscription YAML |
 
-Outbound definitions exist only on the server side; nodes for client subscriptions are produced by the subscription generator.
+Outbound definitions serve the server only; client subscription nodes come from the subscription generator.
 
 ## Supported protocols
 
-The supported protocols are those of inbound management plus WireGuard and OpenVPN: Shadowsocks, Snell, VMess, VLESS, Trojan, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP, SOCKS, WireGuard and OpenVPN.
+Supported protocols match inbound management plus WireGuard and OpenVPN: Shadowsocks, Snell, VMess, VLESS, Trojan, Hysteria2, TUIC v4/v5, ShadowQUIC, AnyTLS, Mieru, Sudoku, TrustTunnel, HTTP, SOCKS, WireGuard and OpenVPN.
 
-The UI writes the names used by Mihomo: Shadowsocks becomes `ss`, SOCKS becomes `socks5`, and both TUIC versions become `tuic` with their own credentials. WireGuard accepts either a single root peer or a structured peer list.
+The UI uses Mihomo's names: `ss`, `socks5`, and `tuic` for both TUIC versions with their own credentials. WireGuard takes a single root peer or a structured peer list below.
 
 ## The form
 
-**Basic connection** fields come first. The optional parameters for protocol, transport, TLS, dial, multiplexing and WireGuard are grouped below, using the Mihomo field names; the catalogue follows the option structs of the bundled Mihomo v1.19.36.
+Basic connection fields come first; optional parameters for protocol, transport, TLS, dial, multiplexing and WireGuard are grouped below under Mihomo field names, following the bundled Mihomo v1.19.36 option structs.
 
-Optional booleans have three states: enabled, disabled or the Mihomo default. Clearing an optional field restores the core default rather than writing `false`.
+Optional booleans are tri-state: enabled, disabled or the Mihomo default. Clearing one restores the core default rather than writing `false`.
 
 ## OpenVPN
 
-The OpenVPN outbound maps to the core's `openvpn` outbound. Beyond the common server address and port, a definition must satisfy the following rules:
+The OpenVPN outbound maps to the core `openvpn` outbound. Beyond the server address and port, it must satisfy:
 
 - `ca` is required and must be an inline PEM certificate block.
-- Authentication is either a client certificate pair (`cert` and `key`, both PEM and both required) or `username`, normally with `password`.
-- `tls-auth`, `tls-crypt` and `tls-crypt-v2` are mutually exclusive. The static key for `tls-auth` or `tls-crypt` must be 256 bytes of hexadecimal data after the BEGIN/END lines and comments are removed.
-- Closed value sets follow the core: `proto` is udp or tcp (including the aliases the core accepts), `dev` is limited to tun, and `cipher`, `data-ciphers`, `data-ciphers-fallback`, `auth`, `comp-lzo` and `key-direction` accept only the listed values.
-- `ping`, `ping-restart`, `tran-window`, `handshake-timeout` and `mtu` must be non-negative integers. `ip-stack.mode` accepts auto, gvisor or mips, and the congestion controller accepts cubic, reno, bbr or bbr3.
+- Authentication is either a client certificate pair (`cert` and `key`, both PEM, both required) or `username`, usually with `password`.
+- `tls-auth`, `tls-crypt` and `tls-crypt-v2` are mutually exclusive. The static key for `tls-auth` or `tls-crypt` must be 256 bytes of hex after the BEGIN/END lines and comments are removed.
+- Closed sets follow the core: `proto` is udp or tcp (including core aliases), `dev` is tun only, and `cipher`, `data-ciphers`, `data-ciphers-fallback`, `auth`, `comp-lzo` and `key-direction` take only listed values.
+- `ping`, `ping-restart`, `tran-window`, `handshake-timeout` and `mtu` must be non-negative integers; `ip-stack.mode` takes auto, gvisor or mips, and congestion control takes cubic, reno, bbr or bbr3.
 
-These checks run when the outbound is saved, so a definition that would prevent the core from starting is rejected instead of written to the database. Certificates, keys, the CA and the three TLS static keys are entered in multi-line text areas; closed sets use selects. `OpenVPNOption` has no smux field, so the form does not offer one.
+These checks run on save, so a definition that would stop the core starting is rejected instead of written to the database. Certificates, keys, the CA and the three TLS static keys use multi-line text areas; closed sets use selects. `OpenVPNOption` has no smux field, so the form omits it.
 
 ## Save and apply
 
 1. The outbound is saved on the Outbounds page and persisted in the panel database.
-2. An enabled outbound is selected as the target under **Routing → Server egress**, and the routing is saved.
-3. **Apply** then generates, validates and reloads Mihomo.
+2. An enabled outbound is selected as the target under Routing → Server egress, and the routing is saved.
+3. Apply then generates, validates and reloads Mihomo.
 
-Saving alone does not change the running core. Only enabled outbounds are written to the generated YAML, and disabled ones remain editable in the database.
+Saving alone does not change the running core. Only enabled outbounds go into the generated YAML; disabled ones stay editable in the database.
 
 ## Rename and reference protection
 
-Renaming is atomic: server rule targets, group members, rule-provider download proxies and the `dialer-proxy` references of other outbounds are updated together, while matching domains, regular expressions and client subscription configuration are left unchanged.
+Renaming is atomic: server rule targets, group members, rule-provider download proxies and other outbounds' `dialer-proxy` references update together, while matching domains, regular expressions and client subscription configuration stay unchanged.
 
-Deletion and disabling are blocked while references remain. The request then fails with 409, and the error lists where the references are, for example `dialer-proxy of chain2`; they have to be removed first.
+Deletion and disabling check references first; if any remain, the request fails with 409 and the error lists where they are, for example `dialer-proxy of chain2`. Remove them first.
 
 ## WARP
 
-A WARP account registered under **Settings → Proxy & Geo** appears automatically as a single `WARP` outbound, enabled and read-only. Registration remains in Settings; the outbound list never exposes the private key or the Cloudflare token, and links back to Settings for account management.
+A WARP account registered under Settings → Proxy & Geo appears as a single `WARP` outbound, enabled and read-only. Registration stays in Settings; the outbound list never exposes the private key or Cloudflare token and links back to Settings for management.
 
-The account cannot be deleted while rules, groups, providers, dialer references, WARP domains or global WARP still use it. The configuration is applied again after the account has been deleted.
+The account cannot be deleted while rules, groups, providers, dialer references, WARP domains or global WARP still use it; delete it, then apply again.
 
 ## Connection test
 
-Every outbound has a **Test connection** button on desktop and mobile, which opens diagnostics with the result, request duration, endpoint, target and each test stage.
+Every outbound has a Test connection button on desktop and mobile, opening diagnostics with the result, duration, endpoint, target and test stages.
 
-- It reuses the isolated Mihomo client and the fixed HTTP 204 targets of the inbound test.
-- The saved settings are tested, including required dialer proxies and groups, as well as WARP managed in Settings.
-- Applying the configuration is not required, and the serving core is never reloaded.
-- Credentials and WARP keys remain on the server and are never returned in the result.
-- Results describe the route from this server to the test targets, not to every destination.
-- Refreshing the page or changing the outbound clears the displayed result.
+- It reuses the inbound test's isolated Mihomo client and fixed HTTP 204 targets.
+- The saved outbound settings are tested, including required dialer proxies and groups, and WARP managed in Settings.
+- Applying is not required, and the serving core is never reloaded.
+- Credentials and WARP keys stay on the server and never appear in the result.
+- Results cover the route from this server to the test targets, not every destination.
+- Refreshing or changing the outbound clears the result.
 - Disabled outbounds cannot be tested.
 
 ::: tip Wrong credentials do not silently bypass
-With an incorrect password the result is `unavailable`, and the node rejects the authentication; traffic does not fall through to a direct connection. A `dialer-proxy` chain behaves the same way, since a two-hop chain logs `CONNECT <second hop>` at the first hop, which shows that the first hop is actually used.
+With a wrong password the result is `unavailable` and the node rejects authentication; traffic does not fall through to a direct connection. A `dialer-proxy` chain behaves the same: a two-hop chain logs `CONNECT <second hop>` at the first hop, showing traffic passes through the chain, not only the last hop.
 :::
 
 ::: warning Test reports `client_start_failed`
-The Mihomo binary used by the test must live under one of the allowed prefixes (`/usr/local/lib/3m-ui/`, `/usr/local/bin/`, `/usr/bin/`, `/opt/`). A core installed in a temporary directory produces this error, and the test works again once it has been moved into one of those paths.
+The Mihomo binary used by the test must live under an allowed prefix (`/usr/local/lib/3m-ui/`, `/usr/local/bin/`, `/usr/bin/`, `/opt/`). A core in a temporary directory triggers this error; move it into one of those paths to recover.
 :::
 
 ## Storage and custom fragments
 
-Definitions are stored in `panel_settings[server-routing].proxies`, with `disabledOutboundNames` as panel-only metadata alongside them, and no table or schema migration is added. The generator writes the enabled list, including an empty list when the last outbound has been removed.
+Definitions live in `panel_settings[server-routing].proxies`, with `disabledOutboundNames` as panel-only metadata alongside; no new table or schema migration. The generator writes the enabled list, including an empty list when the last outbound is removed.
 
-Hand-written proxies in a custom fragment prevent generation: when an enabled fragment contains a non-empty `proxies:` section, generation fails and names the fragment:
+Hand-written proxies in a custom fragment block generation: when an enabled fragment has a non-empty `proxies:` section, generation fails and names the fragment:
 
 ```
 custom config "hand-written" defines proxies — move these entries to 出站管理 and remove the fragment's proxies before applying
 ```
 
-Those nodes have to be moved into Outbounds, and the `proxies:` section removed from the fragment. Existing server-routing definitions owned by the panel are unaffected.
+Move these nodes to Outbounds and remove the fragment's `proxies:` section; panel-owned server-routing definitions are unaffected.
 
 ## API
 
-All endpoints require panel authentication and use `/api/v1`:
+All endpoints require panel authentication under `/api/v1`:
 
 | Method | Endpoint | Behaviour |
 | --- | --- | --- |
@@ -107,17 +107,17 @@ All endpoints require panel authentication and use `/api/v1`:
 | POST | `/config/server-outbounds/connection-check?name=existing` | Tests the saved settings and dialer dependencies, returning state, timing and diagnostic steps. |
 | PATCH | `/config/server-routing` | Updates routing fields while preserving outbound definitions and disabled state. |
 
-Names in query parameters must be URL encoded. An invalid definition returns 400, a missing entry 404 and a dependency conflict 409. The routing PATCH accepts `rules`, `proxyGroups`, `warpDomains`, `warpGlobal` and `ruleProviders`, and omitted fields remain unchanged; the full-replacement PUT is still available.
+Query parameter names must be URL encoded. An invalid definition returns 400, a missing entry 404 and a reference conflict 409. Routing PATCH accepts `rules`, `proxyGroups`, `warpDomains`, `warpGlobal` and `ruleProviders`; omitted fields stay unchanged, and full-replacement PUT remains available.
 
-> When a script calls the API, `proxy` fields should be sent flat, directly on the `proxy` object, without an `options` wrapper. A nested payload is accepted without error, but fields such as `dialer-proxy` then land in an `options:` sub-block that Mihomo ignores, and a two-hop chain degrades to one hop without warning. The frontend and the OpenAPI schema both send flat fields.
+> When calling from a script, send `proxy` fields flat, directly on the `proxy` object with no `options` wrapper. A nested payload is accepted without error, but fields such as `dialer-proxy` then land in an `options:` sub-block Mihomo ignores, and a two-hop chain degrades to one hop silently. The frontend and OpenAPI schema both send flat fields.
 
 ## VPNGate residential egress
 
-The VPNGate card on the Outbounds page searches [VPNGate](https://www.vpngate.net/) public servers by country, ISP or keyword and imports them as server outbounds.
+The Outbounds page's VPNGate card searches [VPNGate](https://www.vpngate.net/) public servers by country, ISP or keyword and imports them as server outbounds.
 
-- The server list comes from the official CSV endpoint, sorted by Score and cached for 10 minutes. The list endpoint returns summaries only, never private keys or OpenVPN Base64 profiles.
-- The CSV has no ISP column. When an ISP filter is used, the panel resolves IP ownership through `ip-api.com` in batches and caches the result for 24 hours. A lookup failure is reported as `isp_lookup_error` in the UI; ISP values are never guessed.
-- On import, each selected IP's OpenVPN profile is decoded and parsed, checked with the same validation as a manually added outbound, and saved under `vpngate-<country-code>-<IP>` with a numeric suffix when a name already exists. Imported outbounds are enabled by default.
-- Import only stores definitions. **Apply** is required before they take effect on the server, and the **Test connection** button above can verify reachability. VPNGate nodes are run by volunteers, so availability and bandwidth vary and individual failures are normal.
+- The list comes from the official CSV endpoint, sorted by Score and cached for 10 minutes; the list endpoint returns summaries only, never private keys or OpenVPN Base64 profiles.
+- The CSV has no ISP column. With an ISP filter, the panel resolves IP ownership through `ip-api.com` in batches and caches it for 24 hours; lookup failures show `isp_lookup_error` and ISP values are never guessed.
+- On import, each selected IP's OpenVPN profile is decoded, parsed and validated like a manually added outbound, then saved as `vpngate-<country-code>-<IP>` with a numeric suffix on duplicates; imported outbounds are enabled by default.
+- Import only stores definitions; Apply is required before they take effect, and Test connection verifies reachability. VPNGate nodes are run by volunteers, so availability and bandwidth vary and individual failures are normal.
 
-Related endpoints: `GET /api/v1/vpngate/servers` (`country`, `isp`, `keyword`, `limit`, `refresh`) and `POST /api/v1/vpngate/import` (`ips`, or `country` / `isp` / `keyword` with `count`).
+Related endpoints: `GET /api/v1/vpngate/servers` (`country`, `isp`, `keyword`, `limit`, `refresh`) and `POST /api/v1/vpngate/import` (`ips`, or `country`/`isp`/`keyword` with `count`).

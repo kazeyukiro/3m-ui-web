@@ -1,15 +1,15 @@
 ---
 title: Quick start
-description: 3m-ui · A beginner walkthrough from installation to client import
+description: 3m-ui · Install-to-client walkthrough for beginners
 ---
 
 # Quick start
 
-This page is for first-time 3m-ui users: starting from a fresh Linux server, install the panel, create a working node and import it into a client. You only run one installation command; everything else happens in the browser.
+Starting from a fresh Linux server, install the panel, create a working node and import it into a client. Only one installation command is needed; everything else happens in the browser.
 
 ## Or hand it to an AI assistant
 
-If you have an AI assistant such as ChatGPT, Claude or Cursor, paste the whole text below to it: the assistant runs the read-only checks first, waits for your confirmation before running the official installer, then walks you through creating a node and importing it into a client. See [AI install prompt](./ai-install-prompt) for the full notes.
+With an AI assistant such as ChatGPT, Claude or Cursor, paste the whole text below: it runs read-only checks first, waits for your confirmation before running the official installer, then helps create a node and import it into a client. See [AI install prompt](./ai-install-prompt) for the full notes.
 
 ```text
 Please install 3m-ui (a Mihomo server web management panel) on this Linux server. I am a beginner: explain in plain English, keep jargon to a minimum, and give me only one step at a time when I need to act.
@@ -50,12 +50,12 @@ Docs: https://3m-ui.top/en/guide/quick-start · https://3m-ui.top/en/guide/ai-in
 
 ## Before you start
 
-- A Linux server (amd64 or arm64) with root access and systemd or OpenRC, for example Debian / Ubuntu, Fedora / RHEL, Alpine, Arch or openSUSE.
+- A Linux server (amd64 or arm64) with root access and systemd or OpenRC; Debian / Ubuntu, Fedora / RHEL, Alpine, Arch and openSUSE are supported.
 - The server can reach GitHub to download the release package and the pinned Mihomo core.
-- Your cloud provider's security group or local firewall allows the panel port. The panel listens on TCP `8080` by default and the port can be changed after installation; the node you create later uses its own port, which must also be allowed.
-- A proxy client such as Mihomo / Clash Meta, Clash, sing-box, v2rayN / v2rayNG, Loon, Surge or Quantumult X. Different protocols support different clients, and the result dialog only lists the compatible ones.
+- Your cloud security group or local firewall allows the panel port. The panel listens on TCP `8080` by default, changeable after installation; the node created later uses its own port, which must also be allowed.
+- A proxy client such as Mihomo / Clash Meta, Clash, sing-box, v2rayN / v2rayNG, Loon, Surge or Quantumult X.
 
-You do not need to install Go, Node.js or a database beforehand. The panel is a single binary with the frontend assets and SQLite driver built in.
+No Go, Node.js or database install is needed: the panel is a single binary with the frontend assets and SQLite driver built in.
 
 ## Step 1: Install the panel
 
@@ -65,7 +65,7 @@ Log in to the server over SSH and run:
 curl -fsSL https://raw.githubusercontent.com/kazeyukiro/3m-ui/main/scripts/install.sh | sudo sh
 ```
 
-The script downloads and verifies the release, installs the panel, the pinned Mihomo core and the system service, then starts the panel. When it finishes, the terminal prints something like:
+The script downloads and verifies the release, installs the panel, the pinned Mihomo core and the system service, then starts the panel. The terminal then prints something like:
 
 ```text
 Panel URL: http://203.0.113.10:8080/a1b2c3d4e5f6.../
@@ -73,60 +73,60 @@ Initial administrator: admin
 Initial password: <randomly generated password>
 ```
 
-Write down the `Panel URL` and the initial password. The random segment in the address is the `web_path` prefix generated on first install; requesting the bare root returns 404, which is expected. If you lose the address, run `sudo 3m-ui` on the server and choose **Access info** from the menu.
+Write down the `Panel URL` and the initial password. The random segment is the `web_path` prefix generated on first install; requesting the bare root returns 404, which is expected. If the address is lost, run `sudo 3m-ui` and choose **Access info** from the menu.
 
-The initial password is shown once on first install and is never written to the configuration file. If it is lost, run `sudo 3m-ui reset-admin` to generate a new one; existing sessions become invalid immediately.
+The initial password is shown once on first install and is not written to the configuration file. If it is lost, run `sudo 3m-ui reset-admin` to generate a new one; existing sessions become invalid immediately.
 
-If the page will not open, first check that your cloud security group allows the panel port (TCP 8080 by default). The installer does not change cloud security-group rules.
+If the page will not open, check first that the cloud security group allows the panel port (TCP 8080 by default). The installer does not change cloud security-group rules.
 
 ## Step 2: Sign in and change the password
 
-Open the `Panel URL` in a browser and sign in with the username `admin` and the initial password printed by the installer. On first login you are asked to change the password; after saving it you reach the dashboard.
+Open the `Panel URL` in a browser and sign in with `admin` and the initial password printed by the installer; on first login you must change the password, then the dashboard opens.
 
-The dashboard shows host resources, the runtime state of the panel and Mihomo core, and traffic overview cards. There are no nodes yet, so continue with the next step.
+The dashboard shows host resources, the panel and Mihomo core state, and a traffic overview. No nodes exist yet, so continue with the next step.
 
 ## Step 3: Create a node in one click
 
-The **One-click node** card at the top of the dashboard is the easiest way to get started:
+The **One-click node** card at the top of the dashboard creates a node directly:
 
 1. Click **Create and get link** on the right side of the card; this opens the creation dialog.
-2. Choose a node type. **VLESS + REALITY** is recommended by default and needs no domain or certificate; Hysteria 2, AnyTLS and ShadowQUIC are also available.
-3. The node name can be left empty; the panel generates one automatically.
+2. Choose a node type. VLESS + REALITY is recommended by default and needs no domain or certificate; Hysteria 2, AnyTLS and ShadowQUIC are also available.
+3. The node name can be empty; the panel generates one automatically.
 4. Click **Create and get link** at the bottom of the dialog.
 
 The panel then does the following automatically:
 
-- Creates an enabled inbound, generating the protocol, port, password and keys; the port is a free value allocated between `10000` and `60000`.
+- Creates an enabled inbound with a generated protocol, port, password and keys; the port is a free value allocated between `10000` and `60000`.
 - Creates a dedicated user bound to that node and generates a subscription token.
 - Generates subscription links for each client format.
 
-When creation finishes, the result dialog shows the dedicated username, the subscription link, a QR code and an expandable **Single-node links** section. If the result page warns that the link points to a private or loopback address, set the public address under **Settings → Network** first and copy the link again.
+When creation finishes, the result dialog shows the dedicated username, the subscription link, a QR code and an expandable **Single-node links** section. If the link points to a private or loopback address, set the public address under **Settings → Network** and copy the link again.
 
 ## Step 4: Import into a client
 
-1. In the result dialog, choose your client from the **Client** dropdown, such as Mihomo / Clash Meta, sing-box or v2rayN / v2rayNG.
+1. Choose your client in the **Client** dropdown, such as Mihomo / Clash Meta, sing-box or v2rayN / v2rayNG.
 2. Copy the **Subscription link** or scan the QR code below it.
-3. Import the subscription in your client and update it, select the new node and enable the proxy, then open any website to confirm connectivity.
+3. Import and update the subscription in your client, select the new node, enable the proxy, then open any website to confirm connectivity.
 
-Protocol support varies by client. ShadowQUIC, for example, currently works only with Mihomo / Clash Meta, and the result dialog hides the other clients automatically. If your client does not support subscriptions, expand **Single-node links** and copy the node URI instead.
+Protocol support varies by client: ShadowQUIC currently works only with Mihomo / Clash Meta, and the result dialog hides the other clients. If your client does not support subscriptions, expand **Single-node links** and copy the node URI instead.
 
 ## Step 5: Check that the node works
 
-Creation writes to the database and returns immediately, while Mihomo merges the configuration in the background, usually within about 400 ms. After a moment, confirm the node:
+Creation writes to the database and returns immediately, while Mihomo merges the configuration in the background, usually in about 400 ms. Then confirm the node:
 
-- Open **Inbounds** to check the node's runtime status; when a status looks wrong you can trigger a connection test directly.
+- Open **Inbounds** to check the node state; when a status looks wrong, trigger a connection test directly.
 - If the client cannot connect, check in order:
   - Whether the cloud security group and system firewall allow the node's actual port; if the protocol uses UDP, allow both TCP and UDP.
-  - Whether the public address under **Settings → Network** is correct. If the result page warned about a private or loopback address, other devices cannot reach it.
+  - Whether the public address under **Settings → Network** is correct; a private or loopback address cannot be reached by other devices.
   - Whether the client supports the selected protocol.
   - Whether the panel service is healthy: run `sudo 3m-ui status` on the server.
 
-More troubleshooting steps are in [Troubleshooting](./troubleshoot).
+More troubleshooting is in [Troubleshooting](./troubleshoot).
 
 ## Next steps
 
-- For multiple users, traffic limits, expiry dates or subscription pull limits: open **Users**, or read [Users & traffic](./users-traffic) and [User limits](./users-limits).
-- To serve the panel over HTTPS or bind a domain: read [SSL certificates](./ssl-cert).
-- To adjust node parameters, transport or security layers: read [Inbounds](./listeners).
+- Multiple users, traffic limits, expiry dates or subscription pull limits: open **Users**, or read [Users & traffic](./users-traffic) and [User limits](./users-limits).
+- HTTPS access or a domain: read [SSL certificates](./ssl-cert).
+- Node parameters, transport or security layers: read [Inbounds](./listeners).
 - Before reinstalling or migrating, back up first: read [Backup and restore](./backup-restore).
-- Day-to-day management: `sudo 3m-ui status` shows the status, and `sudo 3m-ui` opens the interactive management menu.
+- Day-to-day management: `sudo 3m-ui status` shows the status, and `sudo 3m-ui` opens the management menu.

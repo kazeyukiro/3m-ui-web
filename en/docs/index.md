@@ -5,7 +5,7 @@ description: 3m-ui documentation
 
 # 3m-ui documentation
 
-Browse topics from the sidebar, or jump in here:
+Browse topics in the sidebar, or start here:
 
 - [Quick start](/en/guide/quick-start)
 - [Install, upgrade & recovery](/en/guide/install)

@@ -14,4 +14,4 @@ sudo 3m-ui channel pre --update
 # or switch in the interactive menu; `3m-ui update pre` also works
 ```
 
-Stable is preferable for production. Pre-release builds roll under the `pre` tag, and their behaviour is described in the notes of that build.
+Stable is preferable for production. Pre-release builds roll under the `pre` tag; behaviour is described in the release notes of that build.

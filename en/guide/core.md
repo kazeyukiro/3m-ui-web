@@ -5,10 +5,10 @@ description: 3m-ui · Core
 
 # Core
 
-3m-ui manages a pinned **Mihomo** binary, which is started, stopped, restarted and updated from the **Core** page or through `systemctl` and the `3m-ui` commands.
+3m-ui manages a pinned **Mihomo** binary. Start, stop, restart and update it from the **Core** page, or through `systemctl` and the `3m-ui` commands.
 
-- Full install packages and Docker images include the pinned core. Only advanced installations that use the panel binary alone require a compatible core supplied by the operator.
-- The panel API may be briefly unreachable while the core reloads. Nodes and users are usually already written to the database at that point, so waiting and refreshing is sufficient.
+- Full install packages and Docker images include the pinned core; advanced installations with the panel binary alone need a compatible core from the operator.
+- The panel API may be briefly unreachable while the core reloads. Node and user changes are usually already in the database, so a refresh is enough.
 
 ## Runtime logs
 
@@ -19,15 +19,15 @@ The **Logs** page has two tabs, backed by different APIs:
 | **Mihomo core** | `GET /api/v1/mihomo/logs` | Core process stdout and stderr, held in an in-memory ring buffer. |
 | **Panel process** | `GET /api/v1/system/panel-logs` | Panel `log` output for ACME, startup and errors, prefixed with `[panel]`. |
 
-An admin JWT is required, and the two streams are not merged into a single endpoint.
+An admin JWT is required; the two streams are not merged.
 
 ## Updating the Mihomo core
 
-**Core → Mihomo updates** selects an official stable or Pre release, and **Restore previous version** returns to the saved binary. Mihomo is updated independently of the panel. Updates are manual, and checking for releases never installs one. The 30 most recent GitHub releases are queried, with drafts and artifacts without a SHA-256 digest excluded. Linux **amd64**, on baseline v1, and **arm64** are supported.
+**Core → Mihomo updates** selects an official stable or Pre release, and **Restore previous version** returns to the saved binary. Core updates are independent of panel updates and are manual; checking for releases never installs one. The updater queries the 30 most recent GitHub releases, excluding drafts and artifacts without a SHA-256 digest; Linux amd64 (baseline v1) and arm64 are supported.
 
-Downloads come only from `MetaCubeX/mihomo` on GitHub. Each release asset is verified against its GitHub-provided SHA-256 digest, its executable version is checked, and its configuration is tested against the current configuration. All of this happens before the existing core is stopped. Downloads are limited to 64 MiB compressed and 128 MiB decompressed, with timeouts on the request and the validation.
+Downloads come only from `MetaCubeX/mihomo` on GitHub. Each asset is verified against its GitHub-provided SHA-256 digest, its executable version is checked, and its configuration is tested against the current one. All of this happens before the existing core is stopped. Downloads are limited to 64 MiB compressed and 128 MiB decompressed, with timeouts on the request and the validation.
 
-For a running core, the updater verifies the existing listeners, stops the old process, starts the candidate and then verifies the new process together with the known local listening sockets. A failed switch restores the previous executable and running state. When the core was stopped, it remains stopped after installation, and only the executable and its configuration are validated. Public connectivity, firewall rules and protocol handshakes are not tested by an update, and local socket inspection does not cover unsupported listener transports. An older release may reject configuration fields it does not know, in which case validation rejects the update before the running core is stopped. See also [Core updates](./core-updates).
+For a running core, the updater verifies the current listeners, stops the old process, starts the candidate, then verifies the new process and the known local listening sockets; a failed switch restores the previous executable and running state. A stopped core stays stopped after installation, with only the executable and configuration validated. Updates do not test public connectivity, firewall rules or protocol handshakes, and local socket inspection does not cover unsupported listener transports. An older release may reject unknown configuration fields, and validation then rejects the update before a running core is stopped. See [Core updates](./core-updates).
 
 ## Persistent selection and recovery
 
@@ -38,11 +38,11 @@ The bundled `mihomo.binary` remains an immutable fallback. Managed binaries are 
 - `job.json`, the most recent update result or interrupted job;
 - `update.lock`, an advisory exclusive lock used by updates and deployment tooling.
 
-The initial bundled core is copied into this directory before the first switch, so the previous version survives later panel and image upgrades. The selected version is recorded atomically, and only after validation and runtime checks have succeeded; a restart during an unfinished switch therefore selects the previously committed version. A corrupted or missing selected binary is reported rather than silently replaced by the version bundled with the image, and the directory can be restored from a backup to recover damaged selection metadata.
+The bundled core is copied into this directory before the first switch, so the previous version survives later panel and image upgrades. The selected version is written atomically and only after validation and runtime checks succeed; a restart during an unfinished switch selects the previously committed version. A corrupted or missing selected binary is reported, not silently replaced by the version bundled with the image, and damaged selection metadata is recovered by restoring the directory from backup.
 
-The standard Docker data volume already includes this directory, so no Docker socket, root permission or writable image filesystem is needed. The volume should be preserved when containers are recreated. Native installations must keep the directory writable and executable for the panel service, and the supplied systemd unit already allows writes in the data directory; a `noexec` data mount prevents core updates. A data directory should not be shared between several panel instances.
+The standard Docker data volume includes this directory, so no Docker socket, root permission or writable image filesystem is needed; keep the volume when recreating containers. Native installations must keep the directory writable and executable for the panel service, which the supplied systemd unit already permits; a `noexec` data mount prevents core updates. Do not share a data directory between panel instances.
 
-Panel upgrades must support selection schema 1 and preserve the selected binary. `distribution/core-update.json` declares the storage contract for deployment tools. Before a panel is replaced, a deployment tool can hold `flock(LOCK_EX)` on `cores/update.lock` across its backup, switch and runtime checks, during which the in-panel updater reports a conflict. The entire core configuration directory, including both binaries and the selection metadata, should be backed up. The active core version and the local listener states should be verified after deployment, separately from the HTTP health check of the panel.
+Panel upgrades must support selection schema 1 and preserve the selected binary; `distribution/core-update.json` declares that storage contract for deployment tools. Before replacing a panel, a deployment tool can hold `flock(LOCK_EX)` on `cores/update.lock` across its backup, switch and runtime checks, during which the in-panel updater reports a conflict. Back up the whole core configuration directory, including both binaries and the selection metadata, and verify the active core version and local listener states after deployment, separately from the panel HTTP health check.
 
 ## API
 
@@ -53,13 +53,13 @@ All endpoints require the existing administrator authentication.
 | GET | `/api/v1/mihomo/releases` | Recent stable and Pre releases with usable platform artifacts and release notes |
 | GET | `/api/v1/mihomo/update` | Capability, persistence and rollback state, and the latest job |
 | POST | `/api/v1/mihomo/update` | JSON `{"version":"v1.19.31"}`; returns HTTP 202 with the accepted job |
-| POST | `/api/v1/mihomo/update/rollback` | Returns HTTP 202 with a job restoring the previous version |
+| POST | `/api/v1/mihomo/update/rollback` | Returns HTTP 202 with a job that restores the previous version |
 
-POST accepts a version only, never an arbitrary download URL or executable path. A concurrent update, or a deployment lock, returns HTTP 409. GET `/mihomo/update` is polled until the job reports `succeeded` or `failed`, and closing the page does not cancel it. A failed job reports its failure stage, the error and the `rolled_back` result. Start, stop, restart and configuration changes are rejected during an update, so a queued action cannot be applied unexpectedly once the switch completes. User and listener-binding changes that have already been committed are reconciled after an update, whether it succeeds or fails, by generating fresh configuration from the latest database; their API response may still report the temporary busy error. A manual rollback does not require a healthy core: the saved target is validated, and its listeners are checked after it has started.
+POST takes a version only, never an arbitrary download URL or executable path; a concurrent update or deployment lock returns HTTP 409. Poll GET `/mihomo/update` until the job reports `succeeded` or `failed`; closing the page does not cancel it. A failed job reports the failure stage, error and `rolled_back` result. Start, stop, restart and configuration changes are rejected during an update so queued actions cannot apply after the switch. Committed user and listener-binding changes are reconciled after an update, successful or not, from the latest database; their API response may still report the temporary busy error. A manual rollback needs no healthy core: the saved target is validated and its listeners checked after start.
 
 ## Official Pre builds
 
-The dropdown labels the official `Prerelease-Alpha` channel as **Pre** and shows the concrete `alpha-<commit>` build. Stable remains the default, and Pre requires an explicit selection. Other prerelease channels and alternative Go builds are excluded, and release lists are cached for one minute. Installation resolves the rolling tag again and rejects a changed build rather than installing a different one silently. The archive checksum and the executable version must match the resolved metadata. The selected build and its content hash are persisted, so restart and rollback retain that exact executable even after the upstream Pre release has changed.
+The dropdown labels the official `Prerelease-Alpha` channel as Pre and shows the concrete `alpha-<commit>` build. Stable stays the default and Pre needs an explicit selection; other prerelease channels and alternative Go builds are excluded. Release lists are cached for one minute. Installation resolves the rolling tag again and rejects a changed build rather than silently installing another; the archive checksum and executable version must match the resolved metadata. The selected build and its content hash are persisted, so restart and rollback retain that exact executable even after the upstream Pre release changes.
 
 POST accepts the displayed build, for example `{"version":"alpha-dca26db"}`, rather than the rolling tag. When the build has been replaced, the release list has to be refreshed. A Pre version may reject an existing configuration, and the usual validation and recovery checks apply to switches between stable and Pre as well.
 

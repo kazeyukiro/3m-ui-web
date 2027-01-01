@@ -5,22 +5,22 @@ description: 3m-ui · Custom CSS
 
 # Custom CSS
 
-The **Custom CSS** setting under **Settings → Panel / UI** changes the presentation of the panel interface. Styles are kept as plain CSS text in the browser's `localStorage`; they never reach the server database and are not part of Mihomo configuration or subscription output.
+The Custom CSS setting under **Settings → Panel / UI** adjusts the presentation of the panel interface. Styles are kept as plain CSS text in the browser's `localStorage`; they never reach the server database and are not part of Mihomo configuration or subscription output.
 
 ## Editing styles
 
-The text area accepts up to 256 KiB of CSS, bounded by both UTF-8 byte length and character count. Exceeding the limit raises a validation message and disables preview and saving, while the applied stylesheet remains unchanged.
+The text area accepts up to 256 KiB of CSS, bounded by UTF-8 byte length and character count. Above the limit, a validation message appears, preview and saving are disabled, and the applied stylesheet stays unchanged.
 
-**Live preview** injects the current draft as a temporary stylesheet; `Esc` leaves preview mode. Preview does not modify saved content and is cleared on leaving the settings page. **Save and enable** writes the draft to `localStorage` and applies it.
+**Live preview** injects the draft as a temporary stylesheet; `Esc` exits. It does not modify saved content and ends on leaving the settings page. **Save and enable** writes the draft to `localStorage` and enables it.
 
-The remaining controls perform the following operations:
+Other controls:
 
-- **Insert example**: appends the sample stylesheet below to the current text.
-- **Import CSS**: loads a `.css` file no larger than 256 KiB; the content only fills the text area and requires explicit saving.
+- **Insert example**: appends the sample stylesheet to the end of the text area.
+- **Import CSS**: loads a `.css` file no larger than 256 KiB; the content only fills the text area and must be saved explicitly.
 - **Export CSS**: downloads the current text area content as `3m-ui-custom.css`.
 - **Enable / Disable**: toggles the saved stylesheet without deleting its text.
-- **Cancel**: discards unsaved edits and leaves preview mode.
-- **Reset**: clears the saved stylesheet and removes its `localStorage` entry.
+- **Cancel**: discards unsaved edits and exits preview.
+- **Reset**: clears the saved stylesheet and deletes its `localStorage` entry.
 
 Sample stylesheet:
 
@@ -43,6 +43,6 @@ Styles are injected only on authenticated panel pages; the sign-in and password-
 
 ## Recovery
 
-Append `?no-css=1` to the settings URL and reopen the page to suspend all custom CSS when a stylesheet makes the interface unusable. Remove the parameter and refresh to restore the saved styles.
+When a stylesheet makes the interface unusable, append `?no-css=1` to the settings URL and reopen to suspend all custom CSS; remove it and refresh to restore saved styles.
 
-Custom CSS is applied directly as a page stylesheet in the browser without server-side validation; import stylesheets from trusted sources only.
+Custom CSS applies directly as a browser page stylesheet without server-side validation; import stylesheets from trusted sources only.
