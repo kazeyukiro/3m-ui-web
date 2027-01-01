@@ -36,13 +36,15 @@ description: 3m-ui · 入站管理（Listeners）
 | Trojan | TCP、WebSocket、gRPC | 无 |
 | Shadowsocks | 固定 TCP（可选 UDP） | simple-obfs、KCP Tun 与 mux 选项 |
 | Snell | 固定 TCP | 版本 6 为 `mode`（`default`、`unshaped`、`unsafe-raw`）；v1–v5 为 simple-obfs（`http`、`tls`），模式与 host 须同时填写 |
-| Hysteria2 | 固定 QUIC（UDP） | 混淆方式与密码；`gecko` 时另有最大、最小混淆包大小 |
+| Hysteria2 | 固定 QUIC（UDP） | 混淆方式（`salamander` / `gecko` / `webrtc`）与密码；`gecko` 时另有最大、最小混淆包大小 |
 | TUIC、ShadowQUIC | 固定 QUIC（UDP） | 无，参数在协议页签 |
 | Mieru | TCP 或 UDP | 无 |
 | Sudoku | 固定 TCP，默认启用 HTTPMask | HTTPMask 开关、模式（`legacy`、`stream`、`poll`、`auto`、`ws`）与路径前缀 |
 | Naive | TCP、UDP 或两者 | 勾选 UDP 后显示 QUIC 拥塞控制参数 |
 | TrustTunnel | TCP、UDP 或两者 | 勾选 UDP 后显示 QUIC 拥塞控制参数 |
 | AnyTLS、HTTP、SOCKS | 无流传输层 | 只显示该协议传输方式的说明 |
+
+Hysteria2 的 `obfs: webrtc` 是 mihomo Alpha 的混淆方式，启用任一 `obfs` 时都必须填写 `obfs-password`。`webrtc` 客户端的握手问题在 mihomo Alpha `65f9593`（`fix: webrtc-obfs client handshake race with concurrent ReadFrom`）修复，请使用包含该修复的 Alpha 核心。选择 `webrtc` 时表单会显示这一提示。`webrtc` 节点会写入 mihomo / Clash 订阅，以及默认和 V2Ray / Base64 分享链接；sing-box、Surge、Loon、Shadowrocket 订阅会跳过该节点，Surge、Loon 与 Quantumult X 的输出中以注释说明原因。
 
 - mKCP 通过 UDP 监听，需放行对应端口的 UDP，且不能与 WebSocket、gRPC、Mekya 同时启用。
 - Mekya 入站基于 TCP。订阅导出的 `mekya-opts` 中 `url` 没有对应的入站字段，转换器会留空，需在客户端手动补全。

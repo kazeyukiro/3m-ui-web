@@ -112,6 +112,7 @@ Shadowrocket 订阅复用面板的 Mihomo 代理收集链路，汇总三类来�
 - 跳过无 Shadowrocket 支持依据的协议：`shadowquic`、`tsubasa`、`tailscale`、`openvpn`、`gost-relay`、`zerotier`、`masque-surge`、`easytier`，以及辅助入站 `tunnel` / `hysteria2-realm`。
 - `ss` 使用 `v2ray-plugin` 时仅允许 `websocket`、`quic`、`http2`、`mkcp`、`grpc` 模式。
 - `snell` 仅允许 v1–v6，且跳过同时启用 `shadow-tls` 与 `obfs` 的冲突配置。
+- 跳过 `obfs: webrtc` 的 Hysteria2 节点：Sub-Store `producers/shadowrocket.js` @ `4e08f54f` 与 Shadowrocket 官方更新频道 @ShadowrocketNews 都没有 Shadowrocket 支持该混淆方式的记录。只剩这类节点时返回 **422**，错误信息注明原因并提示改用 `?target=mihomo`。
 
 筛选后若无可用节点，接口返回 **422** 并在错误信息中列出跳过原因；若仅部分节点被跳过，则返回 200 及剩余节点。
 
@@ -173,7 +174,7 @@ https://example.com/api/v1/client/sub/<token>?target=singbox&sbver=1.14
 部分 outbound 字段按官方闭集收敛：
 
 - Snell：`version` 只接受 `4` 或 `6`，缺省或其他取值整个节点跳过导出。v4 写入 `obfs_mode`（`none` 或 `http`）和 `obfs_host`；v6 写入闭集内的 `mode`（`default` / `unshaped` / `unsafe-raw`）。
-- Hysteria2：`obfs` 仅在取值为 `salamander` 或 `gecko` 时写入对应配置，闭集之外的混淆方式被省略。
+- Hysteria2：`obfs` 仅在取值为 `salamander` 或 `gecko` 时写入对应配置；`webrtc` 节点整个跳过，不写入订阅。
 - TUIC：`congestion_control` 只在 `cubic` / `new_reno` / `bbr` 内输出，越界省略；`udp_relay_mode` 只取 `native` / `quic`，越界回落为 `native`。
 - Naive：写出站字段 `username`、`password`、`quic`、闭集内的 `quic_congestion_control` 与受限的 `tls` 对象，不写入通用 TLS 的 `alpn`、`utls`、`reality` 等字段。
 

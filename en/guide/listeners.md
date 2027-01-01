@@ -36,13 +36,15 @@ The Stream tab lists the transports the current protocol supports, and only one 
 | Trojan | TCP, WebSocket, gRPC | None |
 | Shadowsocks | Fixed TCP (optional UDP) | simple-obfs, KCP Tun and mux options |
 | Snell | Fixed TCP | Version 6 uses `mode` (`default`, `unshaped`, `unsafe-raw`); v1–v5 use simple-obfs (`http`, `tls`), with mode and host set together |
-| Hysteria2 | Fixed QUIC (UDP) | Obfuscation mode and password; `gecko` also exposes maximum and minimum packet sizes |
+| Hysteria2 | Fixed QUIC (UDP) | Obfuscation mode (`salamander` / `gecko` / `webrtc`) and password; `gecko` also exposes maximum and minimum packet sizes |
 | TUIC, ShadowQUIC | Fixed QUIC (UDP) | None; parameters are on the Protocol tab |
 | Mieru | TCP or UDP | None |
 | Sudoku | Fixed TCP, HTTPMask enabled by default | HTTPMask switch, mode (`legacy`, `stream`, `poll`, `auto`, `ws`) and path prefix |
 | Naive | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
 | TrustTunnel | TCP, UDP or both | QUIC congestion-control fields appear once UDP is checked |
 | AnyTLS, HTTP, SOCKS | No stream transport layer | A note describing the protocol's native transport |
+
+Hysteria2 `obfs: webrtc` is a mihomo Alpha obfuscation mode, and `obfs-password` is required whenever any `obfs` is enabled. The `webrtc` client handshake problem was fixed in mihomo Alpha `65f9593` (`fix: webrtc-obfs client handshake race with concurrent ReadFrom`), so use an Alpha core that includes that fix. The form shows this note when `webrtc` is selected. `webrtc` nodes are included in mihomo / Clash subscriptions and in the default and V2Ray / Base64 share links; sing-box, Surge, Loon and Shadowrocket subscriptions skip the node, and the Surge, Loon and Quantumult X output explains why in a comment.
 
 - mKCP listens on UDP. The port must be open for UDP, and mKCP cannot be combined with WebSocket, gRPC or Mekya.
 - Mekya inbounds run over TCP. The exported `mekya-opts` has no inbound field for `url`, so the converter leaves it empty and it has to be filled in on the client.
