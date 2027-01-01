@@ -93,7 +93,7 @@ title: 订阅格式与 target
 
 节点来源同其他格式：本机绑定入站、远程集群镜像（`R<id>-` 前缀）、外部订阅链接。筛选与字段规范化对齐 Sub-Store `producers/shadowrocket.js`（`4e08f54f`）：
 
-- 跳过无支持依据的协议：`shadowquic`、`tsubasa`、`tailscale`、`openvpn`、`gost-relay`、`zerotier`、`masque-surge`、`easytier`，及辅助入站 `tunnel`、`hysteria2-realm`。
+- 跳过无支持依据的协议：`tsubasa`、`tailscale`、`openvpn`、`gost-relay`、`zerotier`、`masque-surge`、`easytier`，及辅助入站 `tunnel`、`hysteria2-realm`。
 - `ss` 的 `v2ray-plugin` 仅允许 `websocket`、`quic`、`http2`、`mkcp`、`grpc`。
 - `snell` 仅 v1–v6；同时启用 `shadow-tls` 与 `obfs` 的配置跳过。
 - 跳过 `obfs: webrtc` 的 Hysteria2，Sub-Store 与 Shadowrocket 官方渠道均无支持记录；仅剩此类节点时返回 422，提示改用 `?target=mihomo`。
@@ -114,7 +114,7 @@ Naive 无统一上游分享 URI 规范，面板不编造 URI：`NaiveCompiler.Bu
 | `singbox` | 导出原生 `naive` outbound；sing-box 强制 TLS，纯 `tcp` 无证书的节点被跳过；客户端需带 `with_naive_outbound` 构建标签 |
 | `v2ray` / `base64` / `uri` / `raw` | 不生成 URI，节点不出现；仅绑定此类无 URI 监听器时返回 422 |
 | `shadowrocket` | 以 `proxies:` YAML 下发 `type: naive`；启用 QUIC 时写 `protocol: quic` 与 `quic: true` |
-| 信息页节点列表 | 列表取自 Base64 分享链接，不显示 Naive；二维码编码完整订阅 URL，支持 YAML 的客户端扫码仍可获取 |
+| 信息页节点列表 | 列出默认 Mihomo 订阅的全部节点，Naive 等无分享链接的节点标为「YAML 配置」；二维码编码完整订阅 URL，支持 YAML 的客户端扫码仍可获取 |
 | `loon` / `surge` / `quanx` | 从分享链接构建节点，Naive 在 URI 阶段已缺失，不出现节点行，也无降级注释；仅绑定无 URI 协议时返回 422 |
 | 「分享 / 订阅」URI 页签、`/nodes/{id}/uri` | `uris` 为空，`client_yaml` 含可用 YAML；URI 页签只渲染 `uris`，显示 `could not build share links for this protocol/config` |
 
