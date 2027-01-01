@@ -15,7 +15,7 @@ Appending `?target=` selects the output format. When `target` is omitted, the fo
 | omitted / fallback (`mihomo` / `clash` / `meta`) | Mihomo YAML (`proxies`, policy groups and rules) | `text/yaml; charset=utf-8` |
 | `v2ray` / `base64` | Share links joined by newlines and encoded as standard Base64; always encoded | `text/plain; charset=utf-8` |
 | `uri` / `raw` | The same share links; Base64 when the "encrypt URI list" setting is on, plaintext when it is off | `text/plain; charset=utf-8` |
-| `shadowrocket` | Share links filtered and normalized for Shadowrocket, standard Base64; always encoded | `text/plain; charset=utf-8` |
+| `shadowrocket` | Clash/Mihomo YAML filtered and normalized for Shadowrocket; `proxies:` only | `text/yaml; charset=utf-8` |
 | `singbox` / `sing-box` / `sfa` / `sfm` | sing-box JSON with default DNS, TUN and route settings plus node outbounds | `application/json; charset=utf-8` |
 | `loon` | Loon node lines beginning with `[Proxy]` | `text/plain; charset=utf-8` (`.conf` filename) |
 | `surge` | Surge mini profile containing `[General]`, `[Proxy]`, `[Proxy Group]` and `[Rule]` | `text/plain; charset=utf-8` (`.conf` filename) |
@@ -47,7 +47,7 @@ The QR code and quick links on the subscription information page, as well as the
 
 A token in a subscription path can be either a user `sub_token` or a single-listener AccessToken, and the two follow different code paths:
 
-- An AccessToken supports only two outputs: `target=shadowrocket` (or a Shadowrocket User-Agent) returns that listener's filtered Shadowrocket Base64 link list; otherwise Mihomo YAML is generated, and it is served only when `target` is `mihomo`/`clash`/`meta` or `?raw=true`.
+- An AccessToken supports only two outputs: `target=shadowrocket` (or a Shadowrocket User-Agent) returns that listener's filtered Shadowrocket `proxies:`-only YAML; otherwise Mihomo YAML is generated, and it is served only when `target` is `mihomo`/`clash`/`meta` or `?raw=true`.
 - Specifying `v2ray`, `singbox`, `loon`, `surge`, `quanx` or any other non-YAML target for an AccessToken returns **400**. `target=html` also returns 400, and `?html=1` does not render the information page (it still falls through to the YAML/Shadowrocket rules or a 400 response).
 - AccessToken responses do not carry user-level headers such as `Subscription-Userinfo`. An expired AccessToken returns **410** (`subscription expired`), while a disabled AccessToken is not found and returns **404**.
 
@@ -97,41 +97,44 @@ Custom User-Agent overrides change the detected format. For a stable result, use
 
 ## Shadowrocket subscription
 
-Shadowrocket's native **Subscribe** server type consumes a Base64-encoded list of share links. Both `?target=shadowrocket` and a Shadowrocket User-Agent return this format rather than Mihomo YAML.
+Following Sub-Store's `producers/shadowrocket.js` (`4e08f54f`), `?target=shadowrocket`, the Shadowrocket short paths, and Shadowrocket User-Agent detection all return a **`proxies:`-only Clash/Mihomo YAML** document (`Content-Type: text/yaml; charset=utf-8`) without `proxy-groups` or `rules`. Routing rules remain managed by Shadowrocket locally, while standard headers (`Subscription-Userinfo`, `Profile-Title`, `Profile-Update-Interval`, `Profile-Web-Page-Url`) are preserved.
 
-### Link sources and protocol filtering
+### Node sources and protocol support
 
-The Shadowrocket list is collected by `GenerateUserShareLinks`. It shares the collection logic of `GenerateUserBase64Subscription` (local listeners via `ClientURIsWithCredentials` or `protocol.ExportShareURIs`, plus `ShareURI` and `ShareURIsJSON` stored on bound remote mirrors), but returns the links one by one and splits multi-line entries into separate links. The collected links are then filtered:
+The Shadowrocket target reuses the panel's Mihomo proxy collector across three sources:
 
-- Allowed URI schemes: `ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria2`, `hy2`, `tuic`, `anytls`, `snell`, `mieru`, `sudoku`, `trusttunnel`.
-- `tuic://` userinfo must be in `uuid:password` form (TUIC v5). TUIC v4 token-only links with no password are dropped.
-- Any scheme outside that allowlist is dropped, including `shadowquic` and `naive+https` / `naive+quic` / bare `https` arriving from external mirror URIs.
-- The local share-URI builder `ClientURIs` covers only Shadowsocks, Snell, VLESS, VMess, Trojan, Hysteria2, TUIC (v4/v5), ShadowQUIC, AnyTLS, Mieru, Sudoku and TrustTunnel. Local Naive, HTTP and SOCKS inbounds are not supported by it. Naive generates no share link; HTTP and SOCKS inbounds fall back to `protocol.ExportShareURIs`, which generates `http://` and `socks5://` links, and the Shadowrocket allowlist then drops both schemes.
+1. **Bound local listeners**: exported via `listenerToProxies` (with `protocol.ExportShares` `ClientYAML` fallback), covering VLESS, VMess (incl. REALITY), Trojan (incl. REALITY), Shadowsocks/SSR, Hysteria/Hysteria2, TUIC, AnyTLS, Snell (v1–v6), Mieru, HTTP/HTTPS, SOCKS5/Mixed, WireGuard, plus **NaiveProxy** (Shadowrocket 2.2.30+ / 2.2.79 UoT), **TrustTunnel** (2.2.81/2.2.82+, allowed in Sub-Store since `506d8c3`), and **Sudoku** (2.2.92+).
+2. **Remote cluster mirrors**: merges all proxies from stored `ClientYAML` (preserving multi-proxy mirrors with `R<id>-` prefixes).
+3. **External subscription links** (user `ExternalLinks`): fetched via `mergeExternalSubscriptionLinks` from external Clash/Mihomo YAML feeds.
 
-If no links remain after filtering, the endpoint returns **422** with an explanatory error (including alternative targets when protocols have no share URI). If only some links are skipped, the endpoint returns 200 with the remaining links.
+Filtering rules (matching Sub-Store `producers/shadowrocket.js` @ `4e08f54f`):
 
-Effect of the `Accept` header: when the result is the Shadowrocket format (explicit `?target=shadowrocket`, a Shadowrocket short path, or a User-Agent detected as Shadowrocket), the Base64 subscription is returned even if `Accept` starts with `text/html` and contains no `application/`. Pass `?html=1` explicitly for the information page.
+- Drops protocols without verified Shadowrocket support: `shadowquic`, `tsubasa`, `tailscale`, `openvpn`, `gost-relay`, `zerotier`, `masque-surge`, `easytier`, and auxiliary `tunnel` / `hysteria2-realm` listeners.
+- For `ss` with `v2ray-plugin`, allows only `websocket`, `quic`, `http2`, `mkcp`, `grpc` modes.
+- For `snell`, allows versions 1–6 and skips the unsupported `shadow-tls` + `obfs` combination.
 
-### Parameter normalization and naming
+If no compatible proxies remain after filtering, the endpoint returns **422** listing the skip reasons; if only some proxies are skipped, it returns 200 with the remaining proxies.
 
-Each accepted link is normalized. Apart from the Shadowsocks and Snell conversions listed below, its userinfo and `host:port` are left unchanged:
+Effect of the `Accept` header: when the resolved target is Shadowrocket, the YAML subscription is returned even if `Accept` starts with `text/html` and omits `application/`. Pass `?html=1` explicitly for the subscription information page.
 
-- When `allowInsecure` is absent, a truthy (`1` / `true` / `yes`) `insecure`, `allow_insecure` or `skip-cert-verify` parameter causes `allowInsecure=1` to be added.
-- When `sni` is absent and `peer` is present, `sni=<peer value>` is added (`peer` itself is kept).
-- On Hysteria2 links (`hysteria2` or `hy2`), `up` and `down` values carrying an `Mbps` suffix (such as `100 Mbps`) are converted to plain numbers and also emitted as `upmbps` and `downmbps`.
-- Shadowsocks (`ss`) SIP002 links: if the userinfo contains `+` or `/`, it is decoded and re-encoded as URL-safe Base64 (`-`, `_`). If the link has a `plugin` parameter and no `/` after `host:port`, a `/` is appended.
-- Snell (`snell`) links carrying a `psk` parameter are rewritten into Shadowrocket form: `psk` is removed from the query; if `obfs` is set and not `none`, it becomes `plugin=obfs-local;obfs=<mode>` (plus `;obfs-host=<value>` when `obfs-host` is present), and `obfs` and `obfs-host` are removed. With `version=5` or a plugin, the output is `snell://<Base64(chacha20-ietf-poly1305:<psk>)>@<host:port>`; otherwise it is `snell://<Base64(chacha20-ietf-poly1305:<psk>@<host:port>)>`, followed by the remaining query parameters.
-- TUIC (`tuic`) links that have `congestion_control` but no `congestion_controller` get `congestion_controller=<congestion_control value>`.
-- Standard Base64 JSON VMess (`vmess`) links: the display name is the fragment, or the JSON `ps` when there is no fragment. If the JSON has no `skip-cert-verify` and `allowInsecure` is truthy, `skip-cert-verify: true` is written. VMess links that cannot be parsed as JSON are left unchanged.
-- Display-name deduplication: the fragment (for VMess, the display name determined above) is URL-decoded and shares one namespace with VMess `ps` values. Duplicates try `name-2`, `name-3` and skip names already taken (for example, with `HK` and `HK-2` present, the next `HK` becomes `HK-3`). For non-VMess links the result is re-encoded into the fragment, and links without a fragment do not gain one; for VMess links it is written to the JSON `ps`.
+### Field normalization (mirroring Sub-Store `shadowrocket.js`)
+
+Before serializing `proxies:`, each proxy undergoes the field transforms from Sub-Store `producers/shadowrocket.js` (`4e08f54f`):
+
+- **VMess**: `aead: true` sets `alterId: 0` and removes `aead`; `sni` → `servername`; `cipher` normalized (e.g. `chacha20-ietf-poly1305` → `chacha20-poly1305`).
+- **VLESS / SS over TLS**: VLESS moves `sni` → `servername`; direct-TLS Shadowsocks mirrors `sni` to `servername`.
+- **TUIC / Hysteria / Hysteria2**: wraps scalar `alpn` in a list; mirrors `tfo` → `fast-open`; defaults token-less TUIC without `version` to `version: 5`; mirrors Hysteria v1 `auth_str` → `auth-str`.
+- **Snell**: removes `udp` on v1/v2; converts `plugin: shadow-tls` into `obfs-opts` (`mode: shadow-tls`).
+- **WireGuard**: syncs `keepalive`/`persistent-keepalive` and `preshared-key`/`pre-shared-key`, and normalizes `ip`/`ipv6` with default CIDRs (`/32`, `/128`).
+- **AnyTLS**: converts `reuse: false` → `disable-reuse: true`.
+- **Transports**: ensures `ws-opts.path` defaults to `/` and extracts `?ed=` into `max-early-data` / `early-data-header-name` (or `v2ray-http-upgrade-fast-open: true` for HTTPUpgrade); normalizes `http` / `h2` path and host types; restores `shadow-tls` options.
+- **Common cleanup**: removes redundant `tls` on `trojan`, `tuic`, `hysteria`, `hysteria2`, `juicity`, `anytls`, `trusttunnel`, and `naive`; renames `tls-fingerprint` → `fingerprint` and `underlying-proxy` → `dialer-proxy`; strips `ecn`, internal metadata, and `_`-prefixed keys; deduplicates proxy names with `-2`, `-3`, etc.
+- **Naive over HTTP/3**: when a local Naive inbound includes `udp` in `network` and has a certificate (`udp` only, or `tcp`+`udp`), the Shadowrocket output writes both `protocol: quic` and `quic: true`. A TCP-only inbound does not get these fields. Remote mirrors and external nodes get `quic: true` only when they already have `protocol: quic`.
 
 ### Import entry points
 
-- In Shadowrocket, tap `+` on Home, choose `Subscribe` as Type, and paste the `?target=shadowrocket` link (or a normal subscription URL fetched with Shadowrocket's User-Agent).
-- The panel's Share page lists the dedicated Shadowrocket link and its QR code (encoding the `?target=shadowrocket` URL), with an **Import into Shadowrocket** button (Chinese: 一键导入 Shadowrocket) below the QR code.
-- In the **One-click node** result dialog, choosing Shadowrocket as the client gives a subscription link with `?target=shadowrocket`, and the same import button appears below the QR code.
-- These buttons link to `shadowrocket://add/<URL-encoded subscription URL>` with `?target=shadowrocket` inside.
-- The subscription information page has a **一键导入 Shadowrocket（小火箭）** button and a **Copy Shadowrocket subscription link** button. When none of the user's share links passes the Shadowrocket filtering above, the built-in information page renders neither button, and the QR caption does not list Shadowrocket.
+- The panel **Share** page, **One-click node** result dialog, and built-in subscription info page all link to `shadowrocket://add/<URL-encoded ?target=shadowrocket URL>`. Shadowrocket's Subscribe type parses the returned Clash/Mihomo `proxies:` YAML directly.
+- When a user has no Shadowrocket-compatible nodes (e.g. bound only to ShadowQUIC / Tsubasa), the built-in info page hides the Shadowrocket actions automatically.
 
 ## How Naive nodes behave across clients
 
@@ -144,12 +147,12 @@ As a result, different subscription formats treat Naive differently:
 | `mihomo` / `clash` / `meta` YAML (including AccessToken YAML) | Exports a `type: naive` proxy with `username`, `password`, `sni`, `protocol` (when not default `https`), and `ca` for self-signed certificates |
 | `singbox` (sing-box JSON) | Exported as a native `naive` outbound. sing-box requires TLS, so plaintext HTTP-mode nodes (`protocol: http`, no certificate) are skipped. The client must be a sing-box build with `with_naive_outbound` |
 | `v2ray` / `base64` / `uri` / `raw` | No URI is generated, so the node is absent from the list; when a user is bound only to listeners without share URIs, the request returns **422** |
-| `shadowrocket` | Never contains a Naive URI. Mixed bindings deliver the other protocols normally; a user bound only to protocols without share URIs receives **422** with an alternative-format hint |
+| `shadowrocket` | Exports `type: naive` in the Clash/Mihomo `proxies:` YAML. When the inbound serves QUIC (`network` includes `udp` and a certificate is configured), it writes both `protocol: quic` and `quic: true` |
 | Subscription information page node list | Built from the Base64 share links above, so Naive is not listed. The QR code encodes the plain subscription URL, so scanning it from a YAML-capable client still retrieves Naive |
 | `loon` / `surge` / `quanx` | Also built from the share-link list, so Naive is missing before those renderers run: no Naive line and no comment line for it appear. Users bound only to such protocols get **422** |
 | Share page URI tab / `/nodes/{id}/uri` | The API returns an empty `uris` array and a populated `client_yaml` string. The admin URI tab renders only `uris` and shows the hint `could not build share links for this protocol/config` |
 
-To use a Naive node in a client that does not subscribe to Mihomo YAML, add it manually from the parameters in `client_yaml`. The Shadowrocket Base64 subscription does not carry Naive nodes.
+To use a Naive node in a client that does not subscribe to Mihomo YAML, add it manually from the parameters in `client_yaml`. `?target=shadowrocket` now returns Clash/Mihomo YAML and includes Naive.
 
 ## sing-box version handling
 
@@ -259,4 +262,4 @@ Notes:
 - When a listener port is a range or list and cannot be represented as a single share URI, `ClientURIs` returns an error rather than picking one port.
 - `ClientURIs` does not support `naive`, `http` or `socks`; calling it for those returns `URI export is not supported for listener protocol …`.
 - Multi-user Shadowsocks listeners export a per-user secret. When the `users` map has multiple entries and none matches the panel username, no key is guessed: the share link fails, while the Mihomo YAML keeps the server-side setting.
-- `ExternalLinks` (external subscription merging) accepts only `http://` / `https://` URLs and fetches Clash/Mihomo YAML to merge its `proxies` into the **Mihomo YAML subscription** (with SSRF protection and a 2 MiB body limit). External subscriptions are not merged into Base64 link lists such as `v2ray` or `shadowrocket`. `ShareURI` and `ShareURIsJSON` saved on remote mirrors, however, enter both the YAML and link-list pipelines.
+- `ExternalLinks` (external subscription merging) accepts only `http://` / `https://` URLs and fetches Clash/Mihomo YAML to merge its `proxies` into the **Mihomo YAML subscription** (with SSRF protection and a 2 MiB body limit). External subscriptions are also merged into the `shadowrocket` YAML subscription, but not into Base64 link lists such as `v2ray`. `ShareURI` and `ShareURIsJSON` saved on remote mirrors, however, enter both the YAML and link-list pipelines.

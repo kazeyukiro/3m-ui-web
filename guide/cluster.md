@@ -31,7 +31,7 @@ title: 多机节点
 | sing-box | `?target=singbox` |
 | Loon / Surge / Quantumult X | `?target=loon` / `surge` / `quanx`（Quantumult X 输出带 `[server_local]` 段头，面板不支持 `?target=qx-nodes`） |
 
-YAML 与 sing-box 中的镜像节点名带有 `R<远端ID>-` 前缀以避免与本机节点重名；Base64 分享链接列表直接追加镜像保存的 `ShareURI` 和 `ShareURIsJSON`，保留上游链接自身的标签。镜像 URI 仍会经过各格式的协议筛选（例如进入 `shadowrocket` 列表前会剔除不支持的 scheme 与 TUIC v4 token 链接）。即使用户只绑定了镜像、没有本机节点，也能获得对应格式的订阅（前提是该格式能处理镜像中存在的协议）。
+YAML 与 sing-box 中的镜像节点名带有 `R<远端ID>-` 前缀以避免与本机节点重名；Base64 分享链接列表直接追加镜像保存的 `ShareURI` 和 `ShareURIsJSON`，保留上游链接自身的标签。镜像 URI 仍会经过各格式的协议筛选。Shadowrocket YAML 订阅则从镜像保存的 `ClientYAML` 代理中导出兼容节点。即使用户只绑定了镜像、没有本机节点，也能获得对应格式的订阅（前提是该格式能处理镜像中存在的协议）。
 
 ## 停用与删除
 

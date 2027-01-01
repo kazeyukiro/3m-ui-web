@@ -15,7 +15,7 @@ title: 订阅格式与 target
 | 省略或回落（`mihomo` / `clash` / `meta`） | Mihomo YAML（含 `proxies`、策略组与规则） | `text/yaml; charset=utf-8` |
 | `v2ray` / `base64` | 分享链接按行拼接后做标准 Base64 编码，始终编码输出 | `text/plain; charset=utf-8` |
 | `uri` / `raw` | 同一批分享链接；开启「加密 URI 列表」时输出 Base64，关闭时输出明文 | `text/plain; charset=utf-8` |
-| `shadowrocket` | 经协议筛选与参数整理的分享链接，标准 Base64 编码，始终编码输出 | `text/plain; charset=utf-8` |
+| `shadowrocket` | 经协议筛选与参数整理的 Clash/Mihomo YAML，仅含 `proxies:` | `text/yaml; charset=utf-8` |
 | `singbox` / `sing-box` / `sfa` / `sfm` | sing-box JSON，含默认 DNS、TUN、路由与节点 outbound | `application/json; charset=utf-8` |
 | `loon` | Loon 节点段，首行为 `[Proxy]` | `text/plain; charset=utf-8`（`.conf` 文件名） |
 | `surge` | Surge 迷你配置，含 `[General]`、`[Proxy]`、`[Proxy Group]`、`[Rule]` | `text/plain; charset=utf-8`（`.conf` 文件名） |
@@ -47,7 +47,7 @@ title: 订阅格式与 target
 
 订阅 token 同时支持用户订阅 Token（`sub_token`）和单监听器 AccessToken，两者走不同分支：
 
-- AccessToken 仅支持两种输出：`target=shadowrocket`（或 Shadowrocket UA 自动识别）输出该监听器经筛选后的 Shadowrocket Base64 链接列表；其余命中 YAML 的条件输出 Mihomo YAML（`target` 为 `mihomo`/`clash`/`meta`，或 `?raw=true`）。
+- AccessToken 仅支持两种输出：`target=shadowrocket`（或 Shadowrocket UA 自动识别）输出该监听器经筛选后的 Shadowrocket YAML（仅含 `proxies:`）；其余命中 YAML 的条件输出 Mihomo YAML（`target` 为 `mihomo`/`clash`/`meta`，或 `?raw=true`）。
 - AccessToken 显式指定 `v2ray`、`singbox`、`loon`、`surge`、`quanx` 等其余 target 时返回 **400**；带 `target=html` 同样返回 400，即使附加 `?html=1` 也不会返回 HTML 信息页（`html=1` 时仍按上述 YAML/Shadowrocket 规则或 400 处理）。
 - AccessToken 输出不带 `Subscription-Userinfo` 等用户级响应头；已过期时返回 **410**（`subscription expired`）。禁用状态的 AccessToken 查不到记录，返回 **404**。
 
@@ -97,41 +97,44 @@ UA 识别结果会受到自定义请求头影响。需要固定格式时，应�
 
 ## Shadowrocket 订阅
 
-Shadowrocket 的「Subscribe（订阅）」可直接读取 Base64 编码的分享链接列表。`?target=shadowrocket` 以及 Shadowrocket UA 自动识别输出的都是这种格式，不输出 Mihomo YAML。
+参照 Sub-Store `producers/shadowrocket.js`（`4e08f54f`）的做法，`?target=shadowrocket`、Shadowrocket 短路径以及 Shadowrocket UA 自动识别均返回**仅含 `proxies:` 的 Clash/Mihomo YAML**（`Content-Type: text/yaml; charset=utf-8`），不包含 `proxy-groups` 与 `rules`，分流规则由 Shadowrocket 本地配置接管，同时保留 `Subscription-Userinfo`、`Profile-Title`、`Profile-Update-Interval`、`Profile-Web-Page-Url` 等响应头。
 
-### 链接来源与协议取舍
+### 节点来源与协议支持
 
-Shadowrocket 列表先通过 `GenerateUserShareLinks` 收集链接。它与 `GenerateUserBase64Subscription` 共用同一套收集逻辑（本机节点经 `ClientURIsWithCredentials` 或 `protocol.ExportShareURIs` 生成，再追加绑定远程镜像保存的 `ShareURI` 与 `ShareURIsJSON`），区别是直接返回逐条链接，并且会把一个条目中的多行拆成单独的链接。收集到的链接随后按白名单筛选：
+Shadowrocket 订阅复用面板的 Mihomo 代理收集链路，汇总三类来源：
 
-- 允许的 URI scheme：`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria2`、`hy2`、`tuic`、`anytls`、`snell`、`mieru`、`sudoku`、`trusttunnel`。
-- `tuic://` 链接进一步检查 userinfo：必须是 `uuid:password` 两段形式（TUIC v5）；只有单个 token 的 TUIC v4 链接会被剔除。
-- 白名单之外的 scheme（包括 `shadowquic`，以及外部镜像链接中混入的 `naive+https` / `naive+quic` / 裸 `https` 等）一律剔除。
-- 本地面板协议的分享 URI 构建器 `ClientURIs` 只覆盖 Shadowsocks、Snell、VLESS、VMess、Trojan、Hysteria2、TUIC（v4/v5）、ShadowQUIC、AnyTLS、Mieru、Sudoku、TrustTunnel。Naive 以及 HTTP、SOCKS 入站不在其中。Naive 不会生成分享链接；HTTP、SOCKS 入站会由备用的 `protocol.ExportShareURIs` 生成 `http://`、`socks5://` 链接，这两个 scheme 随后被 Shadowrocket 白名单剔除。
+1. **本机绑定入站**：通过 `listenerToProxies`（以及 `protocol.ExportShares` 的 `ClientYAML` 回退）导出，覆盖 VLESS、VMess（含 REALITY）、Trojan（含 REALITY）、Shadowsocks/SSR、Hysteria/Hysteria2、TUIC、AnyTLS、Snell（v1–v6）、Mieru、HTTP/HTTPS、SOCKS5/Mixed、WireGuard，以及 **NaiveProxy**（Shadowrocket 2.2.30+ / 2.2.79 UoT）、**TrustTunnel**（2.2.81/2.2.82+，Sub-Store 自 `506d8c3` 起放行）和 **Sudoku**（2.2.92+）。
+2. **远程集群镜像**：合并镜像保存的全部 `ClientYAML` 代理（保留多代理条目并加 `R<id>-` 前缀防重名）。
+3. **外部订阅链接**（用户的 `ExternalLinks`）：与 Clash / sing-box 共用 `mergeExternalSubscriptionLinks` 拉取外部 Clash/Mihomo YAML 节点。
 
-筛选后若一个链接都不剩，接口返回 **422** 并在错误信息中说明原因（包含协议本身没有分享 URI 时的替代 target 提示）。若部分节点被跳过但仍有可用链接，则正常返回 200，被跳过的节点不会出现在列表中。
+筛选规则（对照 Sub-Store `producers/shadowrocket.js` @ `4e08f54f`）：
 
-请求 `Accept` 头的影响：当结果落到 Shadowrocket 格式时（显式 `?target=shadowrocket`、Shadowrocket 短路径，或 UA 识别为 Shadowrocket），即使 `Accept` 以 `text/html` 开头且不含 `application/`，也返回 Base64 订阅而不是信息页；需要信息页时显式加 `?html=1`。
+- 跳过无 Shadowrocket 支持依据的协议：`shadowquic`、`tsubasa`、`tailscale`、`openvpn`、`gost-relay`、`zerotier`、`masque-surge`、`easytier`，以及辅助入站 `tunnel` / `hysteria2-realm`。
+- `ss` 使用 `v2ray-plugin` 时仅允许 `websocket`、`quic`、`http2`、`mkcp`、`grpc` 模式。
+- `snell` 仅允许 v1–v6，且跳过同时启用 `shadow-tls` 与 `obfs` 的冲突配置。
 
-### 参数整理与命名
+筛选后若无可用节点，接口返回 **422** 并在错误信息中列出跳过原因；若仅部分节点被跳过，则返回 200 及剩余节点。
 
-通过筛选的每条链接会做一次参数整理。除下面列出的 Shadowsocks 与 Snell 转换外，userinfo 和 `host:port` 部分保持原样：
+请求 `Accept` 头的影响：当结果落到 Shadowrocket 格式时，即使 `Accept` 以 `text/html` 开头且不含 `application/`，也返回 YAML 订阅而不是信息页；需要信息页时显式加 `?html=1`。
 
-- 未显式带 `allowInsecure` 时，如果链接带有真值（`1` / `true` / `yes`）的 `insecure`、`allow_insecure` 或 `skip-cert-verify`，补上 `allowInsecure=1`。
-- 未带 `sni` 而带有 `peer` 时，补上 `sni=<peer 值>`（`peer` 参数本身保留）。
-- Hysteria2（`hysteria2` 或 `hy2` scheme）链接的 `up`、`down` 如果带有 `Mbps` 后缀（例如 `100 Mbps`），规范化为纯数值，并同时写入 `upmbps`、`downmbps`。
-- Shadowsocks（`ss`）SIP002 链接：userinfo 中含有 `+` 或 `/` 时，先解码再改用 URL 安全的 Base64（`-`、`_`）重新编码；带 `plugin` 参数且 `host:port` 后没有 `/` 时，补上 `/`。
-- Snell（`snell`）链接带 `psk` 参数时改写为 Shadowrocket 形式：把 `psk` 从查询参数中移除；`obfs` 不为空且不为 `none` 时转成 `plugin=obfs-local;obfs=<模式>`（有 `obfs-host` 时追加 `;obfs-host=<值>`）并移除 `obfs`、`obfs-host`。`version=5` 或带 plugin 时，输出 `snell://<Base64(chacha20-ietf-poly1305:<psk>)>@<host:port>`；其余情况输出 `snell://<Base64(chacha20-ietf-poly1305:<psk>@<host:port>)>`，后面接剩余查询参数。
-- TUIC（`tuic`）链接带 `congestion_control` 且没有 `congestion_controller` 时，补上 `congestion_controller=<congestion_control 的值>`。
-- VMess（`vmess`）的标准 Base64 JSON 链接：显示名取 fragment，fragment 为空时取 JSON 中的 `ps`；JSON 中没有 `skip-cert-verify` 且 `allowInsecure` 为真值时，写入 `skip-cert-verify: true`。无法解析为 JSON 的 VMess 链接保持原样。
-- 节点显示名去重：fragment（VMess 为上面确定的显示名）做 URL 解码后，与 VMess 的 `ps` 共用一个命名空间；重名时依次尝试 `原名-2`、`原名-3`，并跳过已被占用的名字（例如已有 `HK`、`HK-2`，下一个 `HK` 命名为 `HK-3`）。非 VMess 链接把结果重新编码放回 `#` 之后，原始 fragment 为空时不补写 fragment；VMess 链接把结果写入 JSON 的 `ps`。
+### 字段规范化（镜像 Sub-Store `shadowrocket.js`）
+
+每个通过筛选的代理在写入 `proxies:` 前会执行与 Sub-Store `producers/shadowrocket.js`（`4e08f54f`）一致的字段转换：
+
+- **VMess**：`aead: true` 时设 `alterId: 0` 并删除 `aead`；`sni` 转为 `servername`；`cipher` 规范化（含 `chacha20-ietf-poly1305` → `chacha20-poly1305`）。
+- **VLESS / SS over TLS**：VLESS 将 `sni` 转为 `servername`；直连 TLS 的 Shadowsocks 补写 `servername`。
+- **TUIC / Hysteria / Hysteria2**：`alpn` 统一为数组；补写 `fast-open`（镜像 `tfo`）；无 `token` 且未指定 `version` 的 TUIC 补写 `version: 5`；Hysteria v1 将 `auth_str` 镜像到 `auth-str`。
+- **Snell**：v1/v2 移除 `udp`；`plugin: shadow-tls` 转为 `obfs-opts`（`mode: shadow-tls`）。
+- **WireGuard**：双向同步 `keepalive`/`persistent-keepalive` 与 `preshared-key`/`pre-shared-key`，并为 `ip`/`ipv6` 补全默认 CIDR（`/32`、`/128`）。
+- **AnyTLS**：`reuse: false` 转为 `disable-reuse: true`。
+- **传输层**：`ws` 补默认 `path: /` 并将 `?ed=` 拆为 `max-early-data` / `early-data-header-name`（HTTPUpgrade 时设为 `v2ray-http-upgrade-fast-open: true`）；`http` / `h2` 规范化 `path` 与 `host` 类型；恢复 `shadow-tls` 选项。
+- **通用清理**：对 `trojan`、`tuic`、`hysteria`、`hysteria2`、`juicity`、`anytls`、`trusttunnel`、`naive` 移除冗余 `tls` 字段；`tls-fingerprint` → `fingerprint`；`underlying-proxy` → `dialer-proxy`；清理 `ecn`、内部元数据及 `_` 前缀键；同名节点自动追加 `-2`、`-3` 去重。
+- **Naive HTTP/3**：本机 Naive 入站的 `network` 含 `udp` 且配置了证书时（仅 `udp`，或 `tcp`+`udp`），Shadowrocket 输出同时写入 `protocol: quic` 和 `quic: true`；仅 `tcp` 的入站不写这两个字段。远程镜像和外部节点仅在已有 `protocol: quic` 时补写 `quic: true`。
 
 ### 导入入口
 
-- 在 Shadowrocket 首页点击 `+`，类型选择 `Subscribe`，粘贴 `?target=shadowrocket` 链接（或带 Shadowrocket UA 访问的普通订阅地址）。
-- 管理端「分享 / 订阅」页提供 Shadowrocket 专用链接及其二维码（二维码编码内容为带 `?target=shadowrocket` 的地址），二维码下方有「一键导入 Shadowrocket」按钮。
-- 「一键创建节点」的结果弹窗中，客户端选择 Shadowrocket 时，订阅链接带 `?target=shadowrocket`，二维码下方同样有「一键导入 Shadowrocket」按钮。
-- 上述按钮是指向 `shadowrocket://add/<经 URL 编码的订阅地址>` 的链接，其中的订阅地址带 `?target=shadowrocket`。
-- 订阅信息页提供「一键导入 Shadowrocket（小火箭）」按钮和「复制 Shadowrocket 订阅链接」按钮。当该用户的分享链接中没有任何一条能通过上面的 Shadowrocket 筛选时，内置信息页不渲染这两个按钮，二维码说明文字中也不列出 Shadowrocket。
+- 面板「分享 / 订阅」页的 **一键导入 Shadowrocket** 按钮、节点一键创建结果弹窗、以及内置订阅信息页均使用 `shadowrocket://add/<URL 编码后的 ?target=shadowrocket 地址>`。Shadowrocket 的 Subscribe 类型可直接解析该地址返回的 Clash/Mihomo `proxies:` YAML。
+- 当用户名下没有任何 Shadowrocket 兼容节点（例如仅绑定了 ShadowQUIC / Tsubasa）时，内置信息页会自动隐藏 Shadowrocket 按钮与二维码提示。
 
 ## Naive 节点的跨客户端处理
 
@@ -144,12 +147,12 @@ Naive 入站配置遵循 Mihomo 的 `listeners/naive`，但客户端导出侧有
 | `mihomo` / `clash` / `meta`（YAML，含 AccessToken YAML） | 正常下发 `type: naive` 代理节点，携带 `username`、`password`、`sni`、`protocol`（非默认 https 时）、自签证书 `ca` 等字段 |
 | `singbox`（sing-box JSON） | 导出为原生 `naive` outbound；sing-box 强制要求 TLS，纯 `tcp` 无证书的明文 HTTP 模式节点会被跳过。客户端须使用带 `with_naive_outbound` 构建标签的 sing-box |
 | `v2ray` / `base64` / `uri` / `raw` | 不生成 URI，节点不出现在链接列表中；若用户只绑定此类无 URI 监听器，整个接口返回 **422** |
-| `shadowrocket` | 不含 Naive 链接；混合绑定时其余协议正常下发，仅绑定无 URI 协议时返回 **422** 并提示替代格式 |
+| `shadowrocket` | 以 Clash/Mihomo `proxies:` YAML 下发 `type: naive` 节点；入站启用 QUIC（`network` 含 `udp` 且有证书）时同时写入 `protocol: quic` 与 `quic: true` |
 | 订阅信息页节点列表 | 节点列表取自上述 Base64 分享链接，因此不显示 Naive；二维码编码的是完整订阅 URL，使用支持 YAML 的客户端扫码仍可获取 Naive |
 | `loon` / `surge` / `quanx` | 三者同样从分享链接列表构建节点（见下文），Naive 在生成 URI 阶段已缺失，因此配置里不会出现 Naive 行，也不会出现对应的降级注释；若用户仅绑定无 URI 协议则返回 **422** |
 | 「分享 / 订阅」URI 页签、单节点 `/nodes/{id}/uri` | 接口返回的 `uris` 为空，`client_yaml` 字段包含可用的 Mihomo YAML；管理端 URI 页签只渲染 `uris` 并显示提示 `could not build share links for this protocol/config` |
 
-如果需要把 Naive 节点交给不订阅 Mihomo YAML 的客户端使用，目前需要按 `client_yaml` 中的连接参数在客户端手动添加，而不是依靠 Base64 链接订阅。Shadowrocket 的 Base64 订阅不会包含 Naive。
+如果需要把 Naive 节点交给不订阅 Mihomo YAML 的客户端使用，目前需要按 `client_yaml` 中的连接参数在客户端手动添加，而不是依靠 Base64 链接订阅。`?target=shadowrocket` 现在输出 Clash/Mihomo YAML，会包含 Naive。
 
 ## sing-box 版本适配
 
@@ -259,4 +262,4 @@ Surge 配置在 `[Proxy Group]` 中固定生成名为 `3m-ui` 的 `select` 策�
 - 端口区间或多个端口无法用单个分享 URI 表达时，`ClientURIs` 返回错误而不是只取其中一个端口。
 - `ClientURIs` 不支持 `naive`、`http`、`socks` 等协议，调用时返回 `URI export is not supported for listener protocol …`。
 - Shadowsocks 多用户监听器按订阅用户下发独立密钥；`users` 映射存在多个条目且无法与面板用户名对应时不猜测密钥，分享链接返回错误，Mihomo YAML 订阅保留服务器端配置。
-- `ExternalLinks`（外部订阅合并）只接受 `http://` / `https://` 地址，拉取 Clash/Mihomo YAML 并合并其中的 `proxies` 到 **Mihomo YAML 订阅**（带 SSRF 拦截与 2 MiB 大小上限）。外部订阅不会合并进 `v2ray` / `shadowrocket` 等 Base64 链接列表；远程镜像保存在数据库里的 `ShareURI` 和 `ShareURIsJSON` 则会同时进入 YAML 与链接列表两条路径。
+- `ExternalLinks`（外部订阅合并）只接受 `http://` / `https://` 地址，拉取 Clash/Mihomo YAML 并合并其中的 `proxies` 到 **Mihomo YAML 订阅**（带 SSRF 拦截与 2 MiB 大小上限）。外部订阅也会合并进 `shadowrocket` 的 YAML 订阅，但不会合并进 `v2ray` 等 Base64 链接列表；远程镜像保存在数据库里的 `ShareURI` 和 `ShareURIsJSON` 则会同时进入 YAML 与链接列表两条路径。
