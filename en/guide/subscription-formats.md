@@ -112,6 +112,7 @@ Filtering rules (matching Sub-Store `producers/shadowrocket.js` @ `4e08f54f`):
 - Drops protocols without verified Shadowrocket support: `shadowquic`, `tsubasa`, `tailscale`, `openvpn`, `gost-relay`, `zerotier`, `masque-surge`, `easytier`, and auxiliary `tunnel` / `hysteria2-realm` listeners.
 - For `ss` with `v2ray-plugin`, allows only `websocket`, `quic`, `http2`, `mkcp`, `grpc` modes.
 - For `snell`, allows versions 1–6 and skips the unsupported `shadow-tls` + `obfs` combination.
+- Skips Hysteria2 nodes with `obfs: webrtc`: neither Sub-Store `producers/shadowrocket.js` @ `4e08f54f` nor the official Shadowrocket update channel @ShadowrocketNews records Shadowrocket support for this obfuscation mode. If only such nodes remain, the endpoint returns **422** naming the reason and suggesting `?target=mihomo`.
 
 If no compatible proxies remain after filtering, the endpoint returns **422** listing the skip reasons; if only some proxies are skipped, it returns 200 with the remaining proxies.
 
@@ -173,7 +174,7 @@ https://example.com/api/v1/client/sub/<token>?target=singbox&sbver=1.14
 Outbound field constraints:
 
 - Snell: `version` accepts only `4` or `6`; missing or other versions cause the node to be skipped. Version 4 writes `obfs_mode` (`none` or `http`) and `obfs_host`; version 6 writes an in-set `mode` (`default` / `unshaped` / `unsafe-raw`).
-- Hysteria2: `obfs` is written only for `salamander` or `gecko`; out-of-set obfuscation values are omitted.
+- Hysteria2: `obfs` is written only for `salamander` or `gecko`; nodes using `webrtc` are skipped entirely.
 - TUIC: `congestion_control` is emitted only for `cubic` / `new_reno` / `bbr` and omitted otherwise; `udp_relay_mode` accepts `native` / `quic` and falls back to `native` otherwise.
 - Naive: writes `username`, `password`, `quic`, an in-set `quic_congestion_control` and a restricted `tls` object, omitting general TLS fields such as `alpn`, `utls` and `reality`.
 
