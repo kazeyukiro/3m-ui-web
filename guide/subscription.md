@@ -15,7 +15,7 @@ description: 3m-ui · 订阅
 
 - 不带参数且 UA 未命中特定客户端（或 UA 属于 Clash/Mihomo）：Mihomo YAML。
 - `?target=v2ray` 或 `?target=base64`：分享链接的标准 Base64 编码。
-- `?target=shadowrocket`：经 Shadowrocket 协议筛选与参数整理后的分享链接 Base64 编码（Shadowrocket UA 访问不带 `target` 的普通地址时也会自动返回该格式）。
+- `?target=shadowrocket`：经 Shadowrocket 协议筛选与参数整理后的 Clash/Mihomo YAML（仅含 `proxies:`）（Shadowrocket UA 访问不带 `target` 的普通地址时也会自动返回该格式）。
 - `?target=singbox`：sing-box JSON。
 - `?target=loon`、`?target=surge` 或 `?target=quanx`：Loon、Surge、Quantumult X 的原生配置，不依赖 subconverter。不支持或参数越界的节点以 `# 节点名: 原因` 注释行降级；`quanx` 输出带 `[server_local]` 段头的完整节点段。面板不支持 `?target=qx-nodes` 这类无段头 target，传入后返回 HTTP 400。
 
@@ -35,7 +35,7 @@ description: 3m-ui · 订阅
 
 `?target=html` 或 `?target=page` 效果相同。`?format=info` 返回 JSON 元信息而不是 HTML。信息页只对用户订阅 Token 开放，单监听器 AccessToken 不会渲染信息页。
 
-关于浏览器直接访问：面板在请求头 `Accept` 以 `text/html` 开头且不含 `application/` 时也返回信息页。常规浏览器的 `Accept` 通常同时包含 `application/xhtml+xml` 等值，因此直接打开订阅链接一般会按 UA 返回 YAML 或 Base64，而不是信息页；需要网页时显式带上 `?html=1`。结果落到 Shadowrocket 格式时（显式 `?target=shadowrocket`、Shadowrocket 短路径，或 UA 识别为 Shadowrocket）不适用这条规则，仍返回 Base64 订阅。
+关于浏览器直接访问：面板在请求头 `Accept` 以 `text/html` 开头且不含 `application/` 时也返回信息页。常规浏览器的 `Accept` 通常同时包含 `application/xhtml+xml` 等值，因此直接打开订阅链接一般会按 UA 返回 YAML 或 Base64，而不是信息页；需要网页时显式带上 `?html=1`。结果落到 Shadowrocket 格式时（显式 `?target=shadowrocket`、Shadowrocket 短路径，或 UA 识别为 Shadowrocket）不适用这条规则，仍返回 Shadowrocket YAML 订阅。
 
 内置信息页为单文件 HTML，禁用 JavaScript 时主要内容仍可读，启用 JavaScript 后提供语言切换、复制提示、公告展开等交互：
 

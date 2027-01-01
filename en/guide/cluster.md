@@ -31,7 +31,7 @@ Bound users receive local listeners together with mirrored remote nodes in every
 | sing-box | `?target=singbox` |
 | Loon / Surge / Quantumult X | `?target=loon` / `surge` / `quanx` (Quantumult X output carries `[server_local]`; `?target=qx-nodes` is not supported) |
 
-Mirrored node names carry an `R<remote-id>-` prefix in YAML and sing-box output to keep them distinct from local nodes. Base64 share-link lists append the mirror's stored `ShareURI` and `ShareURIsJSON` as-is, keeping their upstream URI labels. Mirror URIs are still subject to each format's protocol filtering (for example, unsupported schemes and TUIC v4 token links are removed before a Shadowrocket list is built; mirrors that store only `ClientYAML` are also converted from their proxy maps for Shadowrocket). A user bound only to mirrors can subscribe in formats whose pipeline can represent the mirrored protocols.
+Mirrored node names carry an `R<remote-id>-` prefix in YAML and sing-box output to keep them distinct from local nodes. Base64 share-link lists append the mirror's stored `ShareURI` and `ShareURIsJSON` as-is, keeping their upstream URI labels. Mirror URIs are still subject to each format's protocol filtering. Shadowrocket YAML is built from the compatible proxies saved in the mirror's `ClientYAML`. A user bound only to mirrors can subscribe in formats whose pipeline can represent the mirrored protocols.
 
 ## Disable vs delete
 

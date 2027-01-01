@@ -26,7 +26,7 @@ Each `CopyField` is a read-only input with a copy button. Items with `qr` render
 
 The base subscription URL (`shareUrl`) comes from the user record, and targeted links append `?target=<value>` (`&target=` when the URL already has a query string).
 
-The format follows `?target=`. Without it, the `User-Agent` decides (including Shadowrocket mapping to the Base64 subscription). User subscription responses carry `Subscription-Userinfo` for traffic and expiry. See [Subscription formats & target](./subscription-formats).
+The format follows `?target=`. Without it, the `User-Agent` decides (including Shadowrocket mapping to the YAML subscription). User subscription responses carry `Subscription-Userinfo` for traffic and expiry. See [Subscription formats & target](./subscription-formats).
 
 ## URI tab
 

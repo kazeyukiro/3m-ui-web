@@ -15,7 +15,7 @@ title: 订阅格式与 target
 | 省略或回落（`mihomo` / `clash` / `meta`） | Mihomo YAML（含 `proxies`、策略组与规则） | `text/yaml; charset=utf-8` |
 | `v2ray` / `base64` | 分享链接按行拼接后做标准 Base64 编码，始终编码输出 | `text/plain; charset=utf-8` |
 | `uri` / `raw` | 同一批分享链接；开启「加密 URI 列表」时输出 Base64，关闭时输出明文 | `text/plain; charset=utf-8` |
-| `shadowrocket` | 经协议筛选与参数整理的分享链接，标准 Base64 编码，始终编码输出 | `text/plain; charset=utf-8` |
+| `shadowrocket` | 经协议筛选与参数整理的 Clash/Mihomo YAML，仅含 `proxies:` | `text/yaml; charset=utf-8` |
 | `singbox` / `sing-box` / `sfa` / `sfm` | sing-box JSON，含默认 DNS、TUN、路由与节点 outbound | `application/json; charset=utf-8` |
 | `loon` | Loon 节点段，首行为 `[Proxy]` | `text/plain; charset=utf-8`（`.conf` 文件名） |
 | `surge` | Surge 迷你配置，含 `[General]`、`[Proxy]`、`[Proxy Group]`、`[Rule]` | `text/plain; charset=utf-8`（`.conf` 文件名） |
@@ -47,7 +47,7 @@ title: 订阅格式与 target
 
 订阅 token 同时支持用户订阅 Token（`sub_token`）和单监听器 AccessToken，两者走不同分支：
 
-- AccessToken 仅支持两种输出：`target=shadowrocket`（或 Shadowrocket UA 自动识别）输出该监听器经筛选后的 Shadowrocket Base64 链接列表；其余命中 YAML 的条件输出 Mihomo YAML（`target` 为 `mihomo`/`clash`/`meta`，或 `?raw=true`）。
+- AccessToken 仅支持两种输出：`target=shadowrocket`（或 Shadowrocket UA 自动识别）输出该监听器经筛选后的 Shadowrocket YAML（仅含 `proxies:`）；其余命中 YAML 的条件输出 Mihomo YAML（`target` 为 `mihomo`/`clash`/`meta`，或 `?raw=true`）。
 - AccessToken 显式指定 `v2ray`、`singbox`、`loon`、`surge`、`quanx` 等其余 target 时返回 **400**；带 `target=html` 同样返回 400，即使附加 `?html=1` 也不会返回 HTML 信息页（`html=1` 时仍按上述 YAML/Shadowrocket 规则或 400 处理）。
 - AccessToken 输出不带 `Subscription-Userinfo` 等用户级响应头；已过期时返回 **410**（`subscription expired`）。禁用状态的 AccessToken 查不到记录，返回 **404**。
 
@@ -262,4 +262,4 @@ Surge 配置在 `[Proxy Group]` 中固定生成名为 `3m-ui` 的 `select` 策�
 - 端口区间或多个端口无法用单个分享 URI 表达时，`ClientURIs` 返回错误而不是只取其中一个端口。
 - `ClientURIs` 不支持 `naive`、`http`、`socks` 等协议，调用时返回 `URI export is not supported for listener protocol …`。
 - Shadowsocks 多用户监听器按订阅用户下发独立密钥；`users` 映射存在多个条目且无法与面板用户名对应时不猜测密钥，分享链接返回错误，Mihomo YAML 订阅保留服务器端配置。
-- `ExternalLinks`（外部订阅合并）只接受 `http://` / `https://` 地址，拉取 Clash/Mihomo YAML 并合并其中的 `proxies` 到 **Mihomo YAML 订阅**（带 SSRF 拦截与 2 MiB 大小上限）。外部订阅不会合并进 `v2ray` / `shadowrocket` 等 Base64 链接列表；远程镜像保存在数据库里的 `ShareURI` 和 `ShareURIsJSON` 则会同时进入 YAML 与链接列表两条路径。
+- `ExternalLinks`（外部订阅合并）只接受 `http://` / `https://` 地址，拉取 Clash/Mihomo YAML 并合并其中的 `proxies` 到 **Mihomo YAML 订阅**（带 SSRF 拦截与 2 MiB 大小上限）。外部订阅也会合并进 `shadowrocket` 的 YAML 订阅，但不会合并进 `v2ray` 等 Base64 链接列表；远程镜像保存在数据库里的 `ShareURI` 和 `ShareURIsJSON` 则会同时进入 YAML 与链接列表两条路径。

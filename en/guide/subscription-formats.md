@@ -15,7 +15,7 @@ Appending `?target=` selects the output format. When `target` is omitted, the fo
 | omitted / fallback (`mihomo` / `clash` / `meta`) | Mihomo YAML (`proxies`, policy groups and rules) | `text/yaml; charset=utf-8` |
 | `v2ray` / `base64` | Share links joined by newlines and encoded as standard Base64; always encoded | `text/plain; charset=utf-8` |
 | `uri` / `raw` | The same share links; Base64 when the "encrypt URI list" setting is on, plaintext when it is off | `text/plain; charset=utf-8` |
-| `shadowrocket` | Share links filtered and normalized for Shadowrocket, standard Base64; always encoded | `text/plain; charset=utf-8` |
+| `shadowrocket` | Clash/Mihomo YAML filtered and normalized for Shadowrocket; `proxies:` only | `text/yaml; charset=utf-8` |
 | `singbox` / `sing-box` / `sfa` / `sfm` | sing-box JSON with default DNS, TUN and route settings plus node outbounds | `application/json; charset=utf-8` |
 | `loon` | Loon node lines beginning with `[Proxy]` | `text/plain; charset=utf-8` (`.conf` filename) |
 | `surge` | Surge mini profile containing `[General]`, `[Proxy]`, `[Proxy Group]` and `[Rule]` | `text/plain; charset=utf-8` (`.conf` filename) |
@@ -47,7 +47,7 @@ The QR code and quick links on the subscription information page, as well as the
 
 A token in a subscription path can be either a user `sub_token` or a single-listener AccessToken, and the two follow different code paths:
 
-- An AccessToken supports only two outputs: `target=shadowrocket` (or a Shadowrocket User-Agent) returns that listener's filtered Shadowrocket Base64 link list; otherwise Mihomo YAML is generated, and it is served only when `target` is `mihomo`/`clash`/`meta` or `?raw=true`.
+- An AccessToken supports only two outputs: `target=shadowrocket` (or a Shadowrocket User-Agent) returns that listener's filtered Shadowrocket `proxies:`-only YAML; otherwise Mihomo YAML is generated, and it is served only when `target` is `mihomo`/`clash`/`meta` or `?raw=true`.
 - Specifying `v2ray`, `singbox`, `loon`, `surge`, `quanx` or any other non-YAML target for an AccessToken returns **400**. `target=html` also returns 400, and `?html=1` does not render the information page (it still falls through to the YAML/Shadowrocket rules or a 400 response).
 - AccessToken responses do not carry user-level headers such as `Subscription-Userinfo`. An expired AccessToken returns **410** (`subscription expired`), while a disabled AccessToken is not found and returns **404**.
 
@@ -262,4 +262,4 @@ Notes:
 - When a listener port is a range or list and cannot be represented as a single share URI, `ClientURIs` returns an error rather than picking one port.
 - `ClientURIs` does not support `naive`, `http` or `socks`; calling it for those returns `URI export is not supported for listener protocol …`.
 - Multi-user Shadowsocks listeners export a per-user secret. When the `users` map has multiple entries and none matches the panel username, no key is guessed: the share link fails, while the Mihomo YAML keeps the server-side setting.
-- `ExternalLinks` (external subscription merging) accepts only `http://` / `https://` URLs and fetches Clash/Mihomo YAML to merge its `proxies` into the **Mihomo YAML subscription** (with SSRF protection and a 2 MiB body limit). External subscriptions are not merged into Base64 link lists such as `v2ray` or `shadowrocket`. `ShareURI` and `ShareURIsJSON` saved on remote mirrors, however, enter both the YAML and link-list pipelines.
+- `ExternalLinks` (external subscription merging) accepts only `http://` / `https://` URLs and fetches Clash/Mihomo YAML to merge its `proxies` into the **Mihomo YAML subscription** (with SSRF protection and a 2 MiB body limit). External subscriptions are also merged into the `shadowrocket` YAML subscription, but not into Base64 link lists such as `v2ray`. `ShareURI` and `ShareURIsJSON` saved on remote mirrors, however, enter both the YAML and link-list pipelines.

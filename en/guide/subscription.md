@@ -15,7 +15,7 @@ Common formats:
 
 - With no parameter and an unmatched or Clash/Mihomo User-Agent: Mihomo YAML.
 - `?target=v2ray` or `?target=base64`: share links encoded as standard Base64.
-- `?target=shadowrocket`: share links filtered and normalized for Shadowrocket, encoded as Base64 (also returned automatically for a plain subscription URL requested with a Shadowrocket User-Agent).
+- `?target=shadowrocket`: Clash/Mihomo `proxies:`-only YAML filtered and normalized for Shadowrocket (also returned automatically for a plain subscription URL requested with a Shadowrocket User-Agent).
 - `?target=singbox`: sing-box JSON.
 - `?target=loon`, `?target=surge` or `?target=quanx`: native Loon, Surge and Quantumult X output generated locally without subconverter. Unsupported protocols or out-of-set values are degraded to `# <node>: <reason>` comments; `quanx` writes the `[server_local]` section header. Headerless QX targets such as `?target=qx-nodes` do not exist in the panel and return HTTP 400.
 
@@ -35,7 +35,7 @@ Appending `?html=1` to a user subscription URL opens the **subscription informat
 
 `?target=html` and `?target=page` do the same, and `?format=info` returns JSON metadata instead of HTML. The information page is only available for user subscription tokens; a single-listener AccessToken never renders it.
 
-Browsers opening a bare subscription link: the panel also serves the HTML page when the `Accept` header starts with `text/html` and contains no `application/`. Typical browsers include values such as `application/xhtml+xml`, so opening the bare link usually returns YAML or Base64 according to the User-Agent. Pass `?html=1` explicitly for the page. This rule does not apply when the result is the Shadowrocket format (explicit `?target=shadowrocket`, a Shadowrocket short path, or a User-Agent detected as Shadowrocket), which still returns the Base64 subscription.
+Browsers opening a bare subscription link: the panel also serves the HTML page when the `Accept` header starts with `text/html` and contains no `application/`. Typical browsers include values such as `application/xhtml+xml`, so opening the bare link usually returns YAML or Base64 according to the User-Agent. Pass `?html=1` explicitly for the page. This rule does not apply when the result is the Shadowrocket format (explicit `?target=shadowrocket`, a Shadowrocket short path, or a User-Agent detected as Shadowrocket), which still returns the Shadowrocket YAML subscription.
 
 The built-in page is a single-file HTML document that stays readable without JavaScript and adds language switching, copy toasts and notice toggles with JavaScript:
 

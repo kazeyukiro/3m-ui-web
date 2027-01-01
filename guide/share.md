@@ -26,7 +26,7 @@ description: 3m-ui · 分享 / 订阅
 
 基础订阅地址 `shareUrl` 取自用户信息接口返回的订阅 URL；带 `?target=` 的链接在 `shareUrl` 上拼接 `?target=<值>`（若已有查询参数则用 `&target=`）。
 
-格式由 `?target=` 指定；省略该参数时按 `User-Agent` 自动选择（包含 Shadowrocket 自动识别为 Base64 订阅）。用户订阅内容响应通过 `Subscription-Userinfo` 携带流量与到期信息，具体规则见 [订阅格式与 target](./subscription-formats)。
+格式由 `?target=` 指定；省略该参数时按 `User-Agent` 自动选择（包含 Shadowrocket 自动识别为 YAML 订阅）。用户订阅内容响应通过 `Subscription-Userinfo` 携带流量与到期信息，具体规则见 [订阅格式与 target](./subscription-formats)。
 
 ## URI 页签
 
