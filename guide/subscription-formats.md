@@ -104,7 +104,7 @@ Shadowrocket 的「Subscribe（订阅）」可直接读取 Base64 编码的分�
 Shadowrocket 列表从三类来源收集节点：
 
 1. **本机绑定入站**：优先经 `ClientURIsWithCredentials` / `protocol.ExportShareURIs` 生成分享链接；对没有传统分享链接的入站（如 Mieru）或启用了 TLS 的 HTTP / SOCKS / Mixed 入站，回退到 Mihomo 代理映射并通过 `proxyMapToShadowrocketURI` 转换为对应 URI。
-2. **远程集群镜像**：优先使用镜像保存的 `ShareURI`，仅有 `ClientYAML` 时按代理映射转换。
+2. **远程集群镜像**：保留镜像保存的全部主链接与附加分享链接（`ShareURI` 与 `ShareURIsJSON`），仅有 `ClientYAML` 时按代理映射转换。
 3. **外部订阅链接**（用户的 `ExternalLinks`）：与 Clash / sing-box 共用 `mergeExternalSubscriptionLinks` 拉取外部 Clash/Mihomo YAML 节点并转换为 Shadowrocket 兼容 URI。
 
 收集到的链接随后按白名单与协议规则筛选（参考 Sub-Store `shadowrocket.js` / `uri.js`、Xboard `Shadowrocket.php` 与 `enfein/mieru` 规范）：
@@ -112,7 +112,7 @@ Shadowrocket 列表从三类来源收集节点：
 - 允许的 URI scheme：`ss`、`ssr`、`vmess`、`vless`、`trojan`、`hysteria`、`hysteria2`、`hy2`、`tuic`、`anytls`、`snell`、`mierus`、`mieru`、`socks`、`socks5`、`socks5+tls`、`http`、`https`、`wireguard`、`wg`。
 - `tuic://` 链接进一步检查 userinfo：必须是 `uuid:password` 两段形式（TUIC v5）；只有单个 token 的 TUIC v4 链接会被剔除。
 - `snell://` 链接仅允许 v1–v6，且跳过同时配置 `shadow-tls` 与 `obfs` 的冲突组合。
-- Shadowrocket 不支持或无标准 URI 规范的协议一律跳过：`shadowquic`、`naive`（`naive+https` / `naive+quic`）、`tsubasa`、`sudoku`、`trusttunnel` 以及辅助入站 `tunnel` / `hysteria2-realm`。
+- 无可验证 Shadowrocket URI 规范或小火箭不支持的协议会跳过：Shadowrocket 客户端虽已陆续支持 `naive`（2.2.79+ 含 UoT）、`trusttunnel`（2.2.81/2.2.82+，Sub-Store `shadowrocket.js` 以 Clash YAML 形式下发）与 `sudoku`（2.2.92+），但 `?target=shadowrocket` 输出的是 Base64 URI 列表，目前这些协议以及 `shadowquic`、`tsubasa` 均缺少可验证的 Shadowrocket URI 订阅格式（Sub-Store `uri.js` 未实现），因此会跳过；需要导入这些节点时请使用 `?target=mihomo`（Clash YAML）或 `?target=sing-box`。辅助入站 `tunnel` / `hysteria2-realm` 同样跳过。
 
 筛选后若一个链接都不剩，接口返回 **422** 并在错误信息中说明原因（包含协议本身没有分享 URI 时的替代 target 提示）。若部分节点被跳过但仍有可用链接，则正常返回 200，被跳过的节点不会出现在列表中。
 

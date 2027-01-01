@@ -104,7 +104,7 @@ Shadowrocket's native **Subscribe** server type consumes a Base64-encoded list o
 The Shadowrocket list collects nodes from three sources:
 
 1. **Bound local listeners**: generated via `ClientURIsWithCredentials` / `protocol.ExportShareURIs`, with a Mihomo proxy-map fallback (`proxyMapToShadowrocketURI`) for protocols without a legacy share URI (such as Mieru) and for TLS-enabled HTTP / SOCKS / Mixed listeners.
-2. **Remote cluster mirrors**: uses stored `ShareURI` first and falls back to converting `ClientYAML` proxy maps when no URI is stored.
+2. **Remote cluster mirrors**: preserves all stored primary and additional share URIs (`ShareURI` and `ShareURIsJSON`) first, falling back to converting `ClientYAML` proxy maps only when no share URIs are stored.
 3. **External subscription links** (user `ExternalLinks`): fetched via `mergeExternalSubscriptionLinks` (the same Clash/Mihomo YAML source used by Clash and sing-box) and converted into Shadowrocket-compatible URIs.
 
 Collected links are filtered against the verified protocol rules (grounded in Sub-Store `shadowrocket.js` / `uri.js`, Xboard `Shadowrocket.php`, and `enfein/mieru`):
@@ -112,7 +112,7 @@ Collected links are filtered against the verified protocol rules (grounded in Su
 - Allowed URI schemes: `ss`, `ssr`, `vmess`, `vless`, `trojan`, `hysteria`, `hysteria2`, `hy2`, `tuic`, `anytls`, `snell`, `mierus`, `mieru`, `socks`, `socks5`, `socks5+tls`, `http`, `https`, `wireguard`, `wg`.
 - `tuic://` links must carry `uuid:password` (TUIC v5); bare-token TUIC v4 links are dropped.
 - `snell://` links accept versions 1–6 and skip the unsupported `shadow-tls` + `obfs` combination.
-- Unsupported or unverified protocols are dropped: `shadowquic`, `naive` (`naive+https` / `naive+quic`), `tsubasa`, `sudoku`, `trusttunnel`, and auxiliary `tunnel` / `hysteria2-realm` listeners.
+- Protocols without a verified Shadowrocket URI format or unsupported by Shadowrocket are dropped: while newer Shadowrocket builds support `naive` (2.2.79+ with UoT), `trusttunnel` (2.2.81/2.2.82+; allowed in Sub-Store `shadowrocket.js` Clash YAML output), and `sudoku` (2.2.92+), `?target=shadowrocket` emits a Base64 URI list and none of `naive`, `sudoku`, `trusttunnel`, `shadowquic`, or `tsubasa` has a verified Shadowrocket share-URI spec (Sub-Store `uri.js` emits none of them). Use `?target=mihomo` (Clash YAML) or `?target=sing-box` for those nodes. Auxiliary `tunnel` / `hysteria2-realm` listeners are also skipped.
 
 If no links remain after filtering, the endpoint returns **422** with an explanatory error (including alternative targets when protocols have no share URI). If only some links are skipped, the endpoint returns 200 with the remaining links.
 
