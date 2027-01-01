@@ -129,6 +129,7 @@ Before serializing `proxies:`, each proxy undergoes the field transforms from Su
 - **AnyTLS**: converts `reuse: false` → `disable-reuse: true`.
 - **Transports**: ensures `ws-opts.path` defaults to `/` and extracts `?ed=` into `max-early-data` / `early-data-header-name` (or `v2ray-http-upgrade-fast-open: true` for HTTPUpgrade); normalizes `http` / `h2` path and host types; restores `shadow-tls` options.
 - **Common cleanup**: removes redundant `tls` on `trojan`, `tuic`, `hysteria`, `hysteria2`, `juicity`, `anytls`, `trusttunnel`, and `naive`; renames `tls-fingerprint` → `fingerprint` and `underlying-proxy` → `dialer-proxy`; strips `ecn`, internal metadata, and `_`-prefixed keys; deduplicates proxy names with `-2`, `-3`, etc.
+- **Naive over HTTP/3**: when a local Naive inbound includes `udp` in `network` and has a certificate (`udp` only, or `tcp`+`udp`), the Shadowrocket output writes both `protocol: quic` and `quic: true`. A TCP-only inbound does not get these fields. Remote mirrors and external nodes get `quic: true` only when they already have `protocol: quic`.
 
 ### Import entry points
 
@@ -146,12 +147,12 @@ As a result, different subscription formats treat Naive differently:
 | `mihomo` / `clash` / `meta` YAML (including AccessToken YAML) | Exports a `type: naive` proxy with `username`, `password`, `sni`, `protocol` (when not default `https`), and `ca` for self-signed certificates |
 | `singbox` (sing-box JSON) | Exported as a native `naive` outbound. sing-box requires TLS, so plaintext HTTP-mode nodes (`protocol: http`, no certificate) are skipped. The client must be a sing-box build with `with_naive_outbound` |
 | `v2ray` / `base64` / `uri` / `raw` | No URI is generated, so the node is absent from the list; when a user is bound only to listeners without share URIs, the request returns **422** |
-| `shadowrocket` | Never contains a Naive URI. Mixed bindings deliver the other protocols normally; a user bound only to protocols without share URIs receives **422** with an alternative-format hint |
+| `shadowrocket` | Exports `type: naive` in the Clash/Mihomo `proxies:` YAML. When the inbound serves QUIC (`network` includes `udp` and a certificate is configured), it writes both `protocol: quic` and `quic: true` |
 | Subscription information page node list | Built from the Base64 share links above, so Naive is not listed. The QR code encodes the plain subscription URL, so scanning it from a YAML-capable client still retrieves Naive |
 | `loon` / `surge` / `quanx` | Also built from the share-link list, so Naive is missing before those renderers run: no Naive line and no comment line for it appear. Users bound only to such protocols get **422** |
 | Share page URI tab / `/nodes/{id}/uri` | The API returns an empty `uris` array and a populated `client_yaml` string. The admin URI tab renders only `uris` and shows the hint `could not build share links for this protocol/config` |
 
-To use a Naive node in a client that does not subscribe to Mihomo YAML, add it manually from the parameters in `client_yaml`. The Shadowrocket Base64 subscription does not carry Naive nodes.
+To use a Naive node in a client that does not subscribe to Mihomo YAML, add it manually from the parameters in `client_yaml`. `?target=shadowrocket` now returns Clash/Mihomo YAML and includes Naive.
 
 ## sing-box version handling
 

@@ -129,6 +129,7 @@ Shadowrocket 订阅复用面板的 Mihomo 代理收集链路，汇总三类来�
 - **AnyTLS**：`reuse: false` 转为 `disable-reuse: true`。
 - **传输层**：`ws` 补默认 `path: /` 并将 `?ed=` 拆为 `max-early-data` / `early-data-header-name`（HTTPUpgrade 时设为 `v2ray-http-upgrade-fast-open: true`）；`http` / `h2` 规范化 `path` 与 `host` 类型；恢复 `shadow-tls` 选项。
 - **通用清理**：对 `trojan`、`tuic`、`hysteria`、`hysteria2`、`juicity`、`anytls`、`trusttunnel`、`naive` 移除冗余 `tls` 字段；`tls-fingerprint` → `fingerprint`；`underlying-proxy` → `dialer-proxy`；清理 `ecn`、内部元数据及 `_` 前缀键；同名节点自动追加 `-2`、`-3` 去重。
+- **Naive HTTP/3**：本机 Naive 入站的 `network` 含 `udp` 且配置了证书时（仅 `udp`，或 `tcp`+`udp`），Shadowrocket 输出同时写入 `protocol: quic` 和 `quic: true`；仅 `tcp` 的入站不写这两个字段。远程镜像和外部节点仅在已有 `protocol: quic` 时补写 `quic: true`。
 
 ### 导入入口
 
@@ -146,12 +147,12 @@ Naive 入站配置遵循 Mihomo 的 `listeners/naive`，但客户端导出侧有
 | `mihomo` / `clash` / `meta`（YAML，含 AccessToken YAML） | 正常下发 `type: naive` 代理节点，携带 `username`、`password`、`sni`、`protocol`（非默认 https 时）、自签证书 `ca` 等字段 |
 | `singbox`（sing-box JSON） | 导出为原生 `naive` outbound；sing-box 强制要求 TLS，纯 `tcp` 无证书的明文 HTTP 模式节点会被跳过。客户端须使用带 `with_naive_outbound` 构建标签的 sing-box |
 | `v2ray` / `base64` / `uri` / `raw` | 不生成 URI，节点不出现在链接列表中；若用户只绑定此类无 URI 监听器，整个接口返回 **422** |
-| `shadowrocket` | 不含 Naive 链接；混合绑定时其余协议正常下发，仅绑定无 URI 协议时返回 **422** 并提示替代格式 |
+| `shadowrocket` | 以 Clash/Mihomo `proxies:` YAML 下发 `type: naive` 节点；入站启用 QUIC（`network` 含 `udp` 且有证书）时同时写入 `protocol: quic` 与 `quic: true` |
 | 订阅信息页节点列表 | 节点列表取自上述 Base64 分享链接，因此不显示 Naive；二维码编码的是完整订阅 URL，使用支持 YAML 的客户端扫码仍可获取 Naive |
 | `loon` / `surge` / `quanx` | 三者同样从分享链接列表构建节点（见下文），Naive 在生成 URI 阶段已缺失，因此配置里不会出现 Naive 行，也不会出现对应的降级注释；若用户仅绑定无 URI 协议则返回 **422** |
 | 「分享 / 订阅」URI 页签、单节点 `/nodes/{id}/uri` | 接口返回的 `uris` 为空，`client_yaml` 字段包含可用的 Mihomo YAML；管理端 URI 页签只渲染 `uris` 并显示提示 `could not build share links for this protocol/config` |
 
-如果需要把 Naive 节点交给不订阅 Mihomo YAML 的客户端使用，目前需要按 `client_yaml` 中的连接参数在客户端手动添加，而不是依靠 Base64 链接订阅。Shadowrocket 的 Base64 订阅不会包含 Naive。
+如果需要把 Naive 节点交给不订阅 Mihomo YAML 的客户端使用，目前需要按 `client_yaml` 中的连接参数在客户端手动添加，而不是依靠 Base64 链接订阅。`?target=shadowrocket` 现在输出 Clash/Mihomo YAML，会包含 Naive。
 
 ## sing-box 版本适配
 
