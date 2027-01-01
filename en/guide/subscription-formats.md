@@ -93,7 +93,7 @@ Custom request headers affect detection. For a fixed format, use a URL with `?ta
 
 Node sources match other formats: bound local listeners, remote cluster mirrors (`R<id>-` prefix) and external subscription links. Filtering and normalization follow Sub-Store `producers/shadowrocket.js` (`4e08f54f`):
 
-- Protocols without verified support are skipped: `shadowquic`, `tsubasa`, `tailscale`, `openvpn`, `gost-relay`, `zerotier`, `masque-surge`, `easytier`, plus the auxiliary `tunnel` and `hysteria2-realm` listeners.
+- Protocols without verified support are skipped: `tsubasa`, `tailscale`, `openvpn`, `gost-relay`, `zerotier`, `masque-surge`, `easytier`, plus the auxiliary `tunnel` and `hysteria2-realm` listeners.
 - `ss` with `v2ray-plugin` allows only `websocket`, `quic`, `http2`, `mkcp` and `grpc`.
 - `snell` allows v1–v6; configurations enabling both `shadow-tls` and `obfs` are skipped.
 - Hysteria2 with `obfs: webrtc` is skipped, since neither Sub-Store nor Shadowrocket's official channels record support. If only such nodes remain, the endpoint returns 422 and points to `?target=mihomo`.
@@ -114,7 +114,7 @@ Naive has no unified upstream share-URI scheme, and the panel does not invent on
 | `singbox` | Emits a native `naive` outbound. sing-box requires TLS, so plaintext `tcp`-only nodes without a certificate are skipped; the client needs the `with_naive_outbound` build tag |
 | `v2ray` / `base64` / `uri` / `raw` | No URI is generated and the node is absent; a user bound only to such URI-less listeners gets 422 |
 | `shadowrocket` | Emits `type: naive` in the `proxies:` YAML; with QUIC enabled, writes `protocol: quic` and `quic: true` |
-| Information page node list | Built from the Base64 share links, so Naive is not listed; the QR code encodes the full subscription URL, so a YAML-capable client scanning it still receives Naive |
+| Information page node list | Lists every node of the default Mihomo subscription; Naive and other nodes without share links are marked "YAML configuration"; the QR code encodes the full subscription URL, so a YAML-capable client scanning it still receives Naive |
 | `loon` / `surge` / `quanx` | Built from the share-link list, where Naive is already missing: no node line and no skip comment. A user bound only to `loon`-unsupported protocols gets 422 |
 | Share page URI tab, `/nodes/{id}/uri` | `uris` is empty while `client_yaml` holds the usable YAML; the URI tab renders only `uris` and shows `could not build share links for this protocol/config` |
 

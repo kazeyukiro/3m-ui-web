@@ -54,7 +54,7 @@ Hysteria2 `obfs: webrtc` is a mihomo Alpha obfuscation mode; `obfs-password` is 
 
 ## One-click node
 
-One-click node is for first-time setup. After choosing a node type (VLESS + REALITY, Hysteria 2, AnyTLS, ShadowQUIC), the panel creates the inbound, a dedicated proxy user bound to it and the subscription link; port, password, REALITY keys and TLS certificate are generated automatically, and the result page lists subscriptions and QR codes per client. With Shadowrocket selected, the subscription link carries `?target=shadowrocket`, and an Import into Shadowrocket button below the QR code points to `shadowrocket://add/<URL-encoded subscription URL>`. Only Mihomo / Clash Meta can currently import ShadowQUIC, so the result page filters out the other clients.
+One-click node is for first-time setup. After choosing a node type (VLESS + REALITY, Hysteria 2, AnyTLS, ShadowQUIC), the panel creates the inbound, a dedicated proxy user bound to it and the subscription link; port, password, REALITY keys and TLS certificate are generated automatically, and the result page lists subscriptions and QR codes per client. With Shadowrocket selected, the subscription link carries `?target=shadowrocket`, and an Import into Shadowrocket button below the QR code points to `shadowrocket://add/<URL-encoded subscription URL>`. Mihomo / Clash Meta and Shadowrocket can import ShadowQUIC, so the result page filters out the other clients.
 
 The API is `POST /api/v1/nodes/one-click`. When the link points to a private or loopback address, the result page asks for a public address under Settings → Network.
 
@@ -138,7 +138,7 @@ Naive is a Chromium/Cronet-based HTTP/QUIC tunnel protocol; fields match Mihomo 
 Naive has no standard upstream share-URI scheme, and the panel does not invent one: `NaiveCompiler.BuildShare` emits only `ClientYAML` (`type: naive`), `Share.URI` is empty, and `ClientURIs` has no `naive` branch. Differences:
 
 - Formats that carry Naive: Mihomo / Clash Meta YAML (`?target=mihomo`, including AccessToken YAML), sing-box JSON (`?target=singbox`) and Shadowrocket YAML (`?target=shadowrocket`, including UA detection; delivered as `type: naive` in a `proxies:`-only YAML). sing-box requires TLS on `naive` outbounds, so plaintext tcp-only nodes without a certificate are skipped, and the client needs the `with_naive_outbound` build.
-- Formats that do not carry Naive: the share-link lists (`?target=v2ray` / `base64` / `uri` / `raw`) and the information page node list omit Naive. Loon, Surge and Quantumult X profiles are built from the same list, so they contain neither a Naive line nor a skip comment.
+- Formats that do not carry Naive: the share-link lists (`?target=v2ray` / `base64` / `uri` / `raw`) omit Naive. Loon, Surge and Quantumult X profiles are built from the same list, so they contain neither a Naive line nor a skip comment. The information page node list includes Naive, marked "YAML configuration".
 - Empty-list errors: a user bound only to URI-less listeners gets HTTP 422 from URI-list endpoints; users with other compatible nodes are unaffected. The Shadowrocket subscription returns HTTP 422 only when no compatible node exists.
 - Single-node API: `GET /api/v1/nodes/{id}/uri` returns an empty `uris` for Naive and the Mihomo client YAML in `client_yaml` (address, port, `username`, `password`, SNI or self-signed `ca`, etc.). The admin Share → URI tab renders only `uris` and shows a hint that links cannot be built; read `client_yaml` or a YAML subscription when configuring a client manually.
 

@@ -50,7 +50,7 @@ The built-in page is single-file HTML, readable without JavaScript, with languag
 | Node list | One row per share-link URI with a protocol badge, fragment name and metadata, a per-node copy button and the raw URI text, plus a "copy all" button |
 | Traffic trend | Collapsible history card with `1h`, `24h` (default active), `7d` and `30d` range buttons backed by `HistoryURL`; see [Traffic history and live rates](./traffic-history) |
 
-The node list comes from share links returned by `GenerateUserShareLinks`, so protocols without share URIs (such as Naive) do not appear there even when they appear in the `?target=mihomo` YAML.
+The node list includes every node of the default Mihomo subscription, so protocols without share URIs (such as Naive) are listed and marked "YAML configuration".
 
 The CSP header carries per-response sha256 hashes for inline scripts without `unsafe-inline`, so inline scripts in both the built-in page and custom themes run.
 

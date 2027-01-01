@@ -108,7 +108,7 @@ When creation finishes, the result dialog shows the dedicated username, the subs
 2. Copy the **Subscription link** or scan the QR code below it.
 3. Import and update the subscription in your client, select the new node, enable the proxy, then open any website to confirm connectivity.
 
-Protocol support varies by client: ShadowQUIC currently works only with Mihomo / Clash Meta, and the result dialog hides the other clients. If your client does not support subscriptions, expand **Single-node links** and copy the node URI instead.
+Protocol support varies by client: ShadowQUIC currently works with Mihomo / Clash Meta and Shadowrocket, and the result dialog hides the other clients. If your client does not support subscriptions, expand **Single-node links** and copy the node URI instead.
 
 ## Step 5: Check that the node works
 

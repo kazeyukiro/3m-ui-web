@@ -56,7 +56,7 @@ Hysteria2 的 `obfs: webrtc` 是 mihomo Alpha 的混淆方式，启用任一 `ob
 
 一键创建面向首次配置。选定节点类型（VLESS + REALITY、Hysteria 2、AnyTLS、ShadowQUIC）后，面板创建入站、绑定该入站的专属代理用户与订阅链接；端口、密码、REALITY 密钥、TLS 证书由面板生成，结果页按客户端列出订阅和二维码。客户端为 Shadowrocket 时，订阅链接带 `?target=shadowrocket`，二维码下方有「一键导入 Shadowrocket」按钮，指向 `shadowrocket://add/<经 URL 编码的该订阅地址>`。
 
-ShadowQUIC 仅 Mihomo / Clash Meta 可导入，结果页过滤其余客户端。
+ShadowQUIC 可由 Mihomo / Clash Meta 与 Shadowrocket 导入，结果页过滤其余客户端。
 
 接口 `POST /api/v1/nodes/one-click`。链接指向内网或本机地址时，结果页提示先在「设置 → 网络」填写公网地址。
 
@@ -140,7 +140,7 @@ Naive 基于 Chromium/Cronet 的 HTTP/QUIC 隧道协议，字段同 Mihomo `list
 Naive 没有统一的上游分享 URI 规范，面板不编造链接：`NaiveCompiler.BuildShare` 只生成 `ClientYAML`（`type: naive`），`Share.URI` 为空，`ClientURIs` 不含 `naive` 分支。分发差异如下：
 
 - 可下发 Naive 的订阅：Mihomo / Clash Meta YAML（`?target=mihomo`，含 AccessToken YAML）、sing-box JSON（`?target=singbox`）与 Shadowrocket YAML（`?target=shadowrocket`，含 UA 自动识别；以仅含 `proxies:` 的 YAML 下发 `type: naive`）。sing-box 要求 `naive` outbound 强制 TLS，无证书纯 `tcp` 节点跳过，客户端须带 `with_naive_outbound` 构建。
-- 不含 Naive 的订阅：`?target=v2ray` / `base64` / `uri` / `raw` 分享链接列表与信息页节点列表均不含 Naive。Loon、Surge、Quantumult X 订阅同样由该列表构建，不出现 Naive（也不生成注释行）。
+- 不含 Naive 的订阅：`?target=v2ray` / `base64` / `uri` / `raw` 分享链接列表不含 Naive。Loon、Surge、Quantumult X 订阅同样由该列表构建，不出现 Naive（也不生成注释行）。信息页节点列表会列出 Naive，并标为「YAML 配置」。
 - 空列表报错：只绑定无分享 URI 监听器时，基于 URI 列表的接口返回 HTTP 422；带其他兼容节点的用户不受影响。Shadowrocket 订阅仅在无任何兼容节点时返回 HTTP 422。
 - 单节点接口：`GET /api/v1/nodes/{id}/uri` 对 Naive 返回空 `uris`，`client_yaml` 给出 Mihomo 客户端 YAML（地址、端口、`username`、`password`、SNI 或自签证书 `ca` 等）。管理端「分享 / 订阅 → URI」页签只展示 `uris` 并提示无法生成链接；手动配置时读取 `client_yaml` 或订阅 YAML。
 
