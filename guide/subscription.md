@@ -47,7 +47,7 @@ description: 3m-ui · 订阅
 | 一键导入 | 两个 `<a href>` 按钮：One-tap import Clash / Mihomo（中文「一键导入 Clash / Mihomo」）与 One-tap import Shadowrocket（中文「一键导入 Shadowrocket（小火箭）」），不用 sing-box deep-link 按钮。Shadowrocket 按钮仅在该用户有 Shadowrocket 可用链接时渲染 |
 | 复制按钮 | 复制 Shadowrocket 订阅链接（`?target=shadowrocket`，同样仅在该用户有 Shadowrocket 可用链接时渲染）、复制 V2Ray / Base64 链接（`?target=v2ray`）、复制链接（基础订阅 URL） |
 | 账号摘要 | 流量使用与剩余、到期时间、上传 / 下载、IP 限制、剩余天数等 |
-| 节点列表 | 每条分享链接节点显示协议徽章、链接名称与元信息、单条复制按钮和原始 URI 文本，并提供「全部复制」按钮 |
+| 节点列表 | 每条分享链接节点显示协议徽章、链接名称与元信息、单条复制按钮和原始 URI 文本，并提供「全部复制」按钮。无分享链接的节点标为「YAML 配置」，点击展开显示提示与该节点的 Mihomo YAML（仅含 `proxies:`），「复制 YAML 配置」按钮复制此 YAML。「全部复制」只复制分享链接，存在 YAML 节点时提示「已复制 {n} 个节点链接；另有 {m} 个节点仅提供 YAML，未包含在内」；没有可复制的分享链接时仅提示「没有可复制的节点链接，请导入 Clash / Mihomo 订阅」 |
 | 流量趋势 | 可折叠的历史流量卡片，时间范围按钮为 `1h`、`24h`（默认选中）、`7d`、`30d`，数据接口为 `HistoryURL`，见 [流量历史与实时速率](./traffic-history) |
 
 节点列表包含默认 Mihomo 订阅的全部节点，无分享 URI 的协议（如 Naive）也会列出，并标为「YAML 配置」。
@@ -111,4 +111,9 @@ CSP 响应头按当次响应为内联脚本生成 sha256 哈希，不用 `unsafe
 
 模板目录须为 `/var/lib/3m-ui/themes`、`/etc/3m-ui/themes` 或 `/usr/local/share/3m-ui/themes` 之一的绝对子目录（`sanitizeThemeDir` 与 `allowedThemeRoots` 拒绝其他）。面板按序查找 `index.html`、`sub.html`，用 Go `html/template` 加载并以 `ViewModel` 执行；目录为空或均不存在时回落内置模板。
 
-ViewModel 增量扩展：除旧字段还含 `URIItems`（`Name`、`Meta`、`Protocol`、`ProtocolKey`、`URI`、`Index`）、`Notices`、`SubShadowrocketURL`、`ShadowrocketDeepLink`、`SingboxDeepLink`、`HistoryURL`，供自定义模板使用。`HistoryURL` 已含当前用户订阅 token，模板可直接请求，返回结构同面板历史接口。
+ViewModel 增量扩展：除旧字段还含 `URIItems`（`Name`、`Meta`、`Protocol`、`ProtocolKey`、`URI`、`Index`、`YAML`、`NoShareLink`）、`Notices`、`SubShadowrocketURL`、`ShadowrocketDeepLink`、`SingboxDeepLink`、`HistoryURL`、`RemainBytesH`（剩余流量；不限量时为空）、`IsUnlimited`（流量不限量）、`UploadBytesH`（上传流量）、`DownloadBytesH`（下载流量）、`HasExpiry`（已设到期时间）、`IsExpired`（已过期）、`DaysLeft`（距到期的整天天数，过期后 ≤ 0）、`NodeCount`（页面列出的节点数）、`ClashDeepLink`（Clash 一键导入链接）、`HasShadowrocketLinks`（该用户有 Shadowrocket 可用节点），供自定义模板使用。`HistoryURL` 已含当前用户订阅 token，模板可直接请求，返回结构同面板历史接口。
+
+- `URIItems`（`[]URIItem`）：`YAML`（`string`）为无分享链接节点的 Mihomo 配置，此时 `URI` 为空；`NoShareLink`（`bool`）为 `true` 表示该节点只能通过配置订阅导入。有分享链接的节点 `YAML` 为空、`NoShareLink` 为 `false`。
+- `Links`（`[]string`）只含有分享链接的节点 URI；完整节点列表在 `URIItems`，自定义模板遍历 `URIItems` 可显示全部节点。
+- `Notices`（`[]NoticeItem`）每项含 `Date`、`Title`、`Desc`（`string`）与 `Pinned`（`bool`）。
+- 旧字段：`Username`（用户名）、`Remark`（备注）、`Enabled`（启用）、`Online` 与 `IsOnline`（在线）、`TrafficUsed`（已用流量）、`TrafficLimit`（流量上限）、`UploadBytes` / `DownloadBytes`（上传 / 下载字节数）、`TrafficUsedH`（已用流量文本）、`TrafficLimitH`（流量上限文本，未设上限为 ∞）、`TrafficPct`（用量百分比，0–100；不限量或未知时为 0）、`ExpireTime`（到期时间，UTC）、`IPLimit`（IP 限制）、`SubURL`（基础订阅 URL）、`SubV2RayURL`（`?target=v2ray` 订阅 URL）、`SubTitle`（订阅页设置的标题）、`SubSupportURL`（支持链接）、`Announce`（旧版公告）、`PageTitle`（页面标题）、`SubQRDataURI`（`SubURL` 的 PNG 二维码 data URI）。
