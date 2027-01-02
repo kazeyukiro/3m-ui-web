@@ -223,7 +223,7 @@ The subcommands are unchanged and can be used from scripts and cron:
 
 ```bash
 3m-ui status | start | restart | stop | enable | disable
-3m-ui logs [-f] | version | healthcheck
+3m-ui logs [-f] | clear-logs | version | healthcheck
 3m-ui backup | restore <snapshot.tar.gz>
 3m-ui reset-admin
 3m-ui reset-config --panel --yes     # reset listen/SSL, serve over HTTP after restart
@@ -235,3 +235,5 @@ The subcommands are unchanged and can be used from scripts and cron:
 - Firewall ports open only after confirmation, so an accidental keypress cannot widen public exposure.
 - When a faulty panel configuration makes the web UI unreachable, 16. Reset-config (SSH rescue) returns the panel to HTTP.
 :::
+
+Menu item 9 (Logs) offers **View logs** or **Clear logs**. Clear logs asks for confirmation, then clears the panel logs, Mihomo logs and the OpenRC service log file; traffic statistics and user data are not affected. `3m-ui clear-logs` does the same.

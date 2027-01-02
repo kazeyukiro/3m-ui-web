@@ -85,3 +85,19 @@ GitHub 不可达时（如防火墙或网络封锁），面板显示回退提示�
 - 面板日志：`GET /api/v1/system/panel-logs`。
 
 「运行日志」页的两个 Tab 分别对应上述接口。OpenAPI 规格由 `GET /api/v1/openapi.yaml` 提供（需登录），源文件在主仓库 `backend/internal/docs/openapi.yaml`。
+
+## 日志清理
+
+「运行日志」页的「清空」经确认后，清空面板日志、Mihomo 日志，并原地截断 OpenRC 的服务日志文件（`/var/log/3m-ui/3m-ui.log`，旧版为 `<数据目录>/logs/3m-ui.log`），完成后提示清理数量。流量统计和用户数据不受影响。
+
+「系统设置 → 流量重置 → 日志清理」设置自动清理：
+
+- **保留天数**：删除超过该天数的日志，默认 7；0 表示不按时间清理。
+- **日志文件大小上限（MB）**：服务日志文件超过上限时，保留最新的约一半内容，默认 10；0 表示不限制大小。
+- 每分钟检查一次。systemd 下日志写入 journald，由 journald 自身的限制管理。
+
+API：
+
+- `POST /api/v1/system/logs/clear`：立即清空，返回清理的行数和文件结果。
+- `GET /api/v1/system/logs/cleanup`：读取策略和当前日志大小。
+- `PUT /api/v1/system/logs/cleanup`：保存策略，请求体 `{"retention_days":7,"max_size_mb":10}`。

@@ -223,7 +223,7 @@ THREE_M_UI_LANG=en 3m-ui
 
 ```bash
 3m-ui status | start | restart | stop | enable | disable
-3m-ui logs [-f] | version | healthcheck
+3m-ui logs [-f] | clear-logs | version | healthcheck
 3m-ui backup | restore <snapshot.tar.gz>
 3m-ui reset-admin
 3m-ui reset-config --panel --yes     # 重置 listen/SSL，重启后 HTTP 访问
@@ -235,3 +235,5 @@ THREE_M_UI_LANG=en 3m-ui
 
 - 放行防火墙端口前二次确认，避免扩大公网暴露面。
 - 面板配置错误导致 Web 无法打开时，用「16. SSH 救援重置面板配置」恢复 HTTP 访问。
+
+菜单 9「日志」下可选「查看日志」或「清空日志」。清空日志需确认，会清空面板日志、Mihomo 日志和 OpenRC 服务日志文件，不影响流量统计和用户数据；`3m-ui clear-logs` 作用相同。
