@@ -67,3 +67,19 @@ Pre-release URL: [https://github.com/kazeyukiro/3m-ui/releases/tag/pre](https://
 - Panel: `GET /api/v1/system/panel-logs`
 
 The two tabs of the Logs page map to these endpoints. The OpenAPI document is served at `GET /api/v1/openapi.yaml` (authentication required); its source is `backend/internal/docs/openapi.yaml` in the main repository.
+
+## Log cleanup
+
+**Clear** on the Logs page asks for confirmation, then empties the panel logs and Mihomo logs and truncates the OpenRC service log file in place (`/var/log/3m-ui/3m-ui.log`, or `<data dir>/logs/3m-ui.log` on older installs). The result shows how much was cleared. Traffic statistics and user data are not affected.
+
+**System Settings → Traffic reset → Log cleanup** controls automatic cleanup:
+
+- **Retention (days)**: removes logs older than this; default 7. 0 disables age-based cleanup.
+- **Max log file size (MB)**: when the service log file exceeds this, about the newest half is kept; default 10. 0 disables the size limit.
+- Checked once a minute. Under systemd, logs go to journald and follow journald's own limits.
+
+API:
+
+- `POST /api/v1/system/logs/clear`: clears now and returns removed line counts and per-file results.
+- `GET /api/v1/system/logs/cleanup`: reads the policy and current log sizes.
+- `PUT /api/v1/system/logs/cleanup`: saves the policy, body `{"retention_days":7,"max_size_mb":10}`.
